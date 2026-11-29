@@ -3623,41 +3623,41 @@ body::before {
  * ============================================================ */
 
 :root[data-theme="light"] {
-  --bg-deep: #e6edf2;
-  --bg-radial: #ffffff;
-  --board-line: #495661;
-  --board-river: #46545f;
-  --board-coord: #5c6b77;
-  --panel-bg: rgba(255, 255, 255, 0.84);
-  --panel-border: rgba(68, 88, 104, 0.14);
+  --bg-deep: #cfd9e0;
+  --bg-radial: #e8eef2;
+  --board-line: #3c4954;
+  --board-river: #3b4853;
+  --board-coord: #4d5c68;
+  --panel-bg: rgba(242, 246, 248, 0.84);
+  --panel-border: rgba(62, 82, 98, 0.16);
   --gold-accent: #1d6b5a;
   --gold-bright: #16594b;
   --text-main: #1f2b33;
-  --text-muted: #5d6e7b;
-  --red-piece: #b51f1f;
-  --red-piece-deep: #8c1414;
-  --black-piece: #1d2930;
-  --black-piece-deep: #10181d;
+  --text-muted: #536471;
+  --red-piece: #ad1e1e;
+  --red-piece-deep: #851414;
+  --black-piece: #1a252c;
+  --black-piece-deep: #0f161b;
 }
 
 :root[data-theme="light"] html,
 :root[data-theme="light"] body,
 :root[data-theme="light"] #root {
-  background: radial-gradient(ellipse at 38% 16%, #ffffff 0%, #f1f6f9 52%, #e2eaf0 100%);
+  background: radial-gradient(ellipse at 38% 16%, #e9eff3 0%, #dbe3e9 54%, #ccd6de 100%);
   color: var(--text-main);
 }
 
 :root[data-theme="light"] body::before {
-  opacity: 0.025;
-  background-image: radial-gradient(rgba(68, 92, 110, 0.35) 1px, transparent 1px);
+  opacity: 0.03;
+  background-image: radial-gradient(rgba(58, 78, 94, 0.35) 1px, transparent 1px);
   background-size: 18px 18px;
 }
 
 /* Header & Navigation */
 :root[data-theme="light"] .top-bar {
-  background: rgba(255, 255, 255, 0.82);
-  border-color: rgba(68, 88, 104, 0.14);
-  box-shadow: 0 8px 28px rgba(32, 52, 68, 0.07), 0 1px 2px rgba(32, 52, 68, 0.04);
+  background: rgba(243, 246, 248, 0.82);
+  border-color: rgba(62, 82, 98, 0.16);
+  box-shadow: 0 8px 26px rgba(32, 52, 68, 0.08), 0 1px 2px rgba(32, 52, 68, 0.04);
   backdrop-filter: blur(14px);
 }
 
@@ -3671,12 +3671,12 @@ body::before {
 }
 
 :root[data-theme="light"] .mode-pill-group {
-  background: rgba(226, 234, 240, 0.78);
-  border-color: rgba(68, 88, 104, 0.12);
+  background: rgba(206, 217, 226, 0.72);
+  border-color: rgba(62, 82, 98, 0.14);
 }
 
 :root[data-theme="light"] .mode-pill-group button {
-  color: #536471;
+  color: #495a67;
 }
 
 :root[data-theme="light"] .mode-pill-group button:hover {
@@ -3684,19 +3684,19 @@ body::before {
 }
 
 :root[data-theme="light"] .mode-pill-group button.active {
-  background: #ffffff;
+  background: #f4f7f9;
   color: #1a2832;
-  box-shadow: 0 2px 8px rgba(32, 52, 68, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  box-shadow: 0 2px 7px rgba(32, 52, 68, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
 :root[data-theme="light"] .mode-pill-group button.active.teach {
   background: linear-gradient(180deg, #1f7a63 0%, #165e4c 100%);
-  color: #ffffff;
+  color: #f3faf7;
 }
 
 :root[data-theme="light"] .mode-pill-group button.active.review {
   background: linear-gradient(180deg, #b8742a 0%, #92581a 100%);
-  color: #ffffff;
+  color: #fdf8f0;
 }
 
 :root[data-theme="light"] .nav-count {
@@ -3705,67 +3705,67 @@ body::before {
 }
 
 :root[data-theme="light"] .icon-btn {
-  background: rgba(255, 255, 255, 0.78);
-  border-color: rgba(68, 88, 104, 0.16);
+  background: rgba(244, 247, 249, 0.78);
+  border-color: rgba(62, 82, 98, 0.18);
   color: #2c3b46;
 }
 
 :root[data-theme="light"] .icon-btn:hover,
 :root[data-theme="light"] .icon-btn.active {
-  background: #ffffff;
+  background: #f5f8fa;
   border-color: rgba(29, 107, 90, 0.45);
   color: #155c4c;
   box-shadow: 0 3px 10px rgba(32, 52, 68, 0.08);
 }
 
-/* Stone Chessboard Frame & Polished Marble/Bluestone Surface */
+/* Stone Chessboard Frame & Matte Bluestone Surface (Soft, Eye-Friendly) */
 :root[data-theme="light"] .wood-frame {
-  background: linear-gradient(135deg, #ced7dd 0%, #b5c2ca 38%, #a2b0b9 68%, #c5d0d7 100%);
-  border: 1px solid rgba(255, 255, 255, 0.78);
+  background: linear-gradient(135deg, #aab7c0 0%, #92a2ad 38%, #80919d 68%, #9eabB4 100%);
+  border: 1px solid rgba(255, 255, 255, 0.48);
   box-shadow:
-    0 22px 52px rgba(38, 56, 70, 0.17),
-    0 6px 16px rgba(38, 56, 70, 0.09),
-    inset 0 2px 3px rgba(255, 255, 255, 0.8),
-    inset 0 -3px 6px rgba(58, 74, 86, 0.28);
+    0 20px 48px rgba(32, 48, 60, 0.2),
+    0 6px 16px rgba(32, 48, 60, 0.11),
+    inset 0 2px 2px rgba(255, 255, 255, 0.55),
+    inset 0 -3px 6px rgba(48, 64, 76, 0.34);
 }
 
 :root[data-theme="light"] .wood-frame::after {
-  border-color: rgba(255, 255, 255, 0.45);
+  border-color: rgba(255, 255, 255, 0.32);
 }
 
 :root[data-theme="light"] .board-surface {
   background:
-    radial-gradient(ellipse at 28% 20%, rgba(255, 255, 255, 0.92) 0%, transparent 56%),
-    radial-gradient(ellipse at 78% 82%, rgba(196, 210, 220, 0.34) 0%, transparent 55%),
+    radial-gradient(ellipse at 28% 20%, rgba(246, 250, 252, 0.65) 0%, transparent 56%),
+    radial-gradient(ellipse at 78% 82%, rgba(156, 174, 188, 0.26) 0%, transparent 55%),
     repeating-linear-gradient(
       128deg,
-      rgba(90, 112, 128, 0.028) 0px,
-      rgba(90, 112, 128, 0.028) 2px,
+      rgba(72, 92, 108, 0.032) 0px,
+      rgba(72, 92, 108, 0.032) 2px,
       transparent 2px,
       transparent 16px
     ),
     repeating-linear-gradient(
       42deg,
-      rgba(255, 255, 255, 0.25) 0px,
-      rgba(255, 255, 255, 0.25) 1px,
+      rgba(255, 255, 255, 0.16) 0px,
+      rgba(255, 255, 255, 0.16) 1px,
       transparent 1px,
       transparent 22px
     ),
-    linear-gradient(160deg, #f5f8fa 0%, #e9eff3 52%, #dde6ec 100%);
+    linear-gradient(160deg, #dde5ea 0%, #d1dce3 52%, #c4d1da 100%);
   box-shadow:
-    inset 0 0 22px rgba(72, 92, 108, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    inset 0 0 22px rgba(58, 76, 90, 0.16),
+    inset 0 1px 0 rgba(245, 249, 252, 0.72);
 }
 
-/* Porcelain / White-Jade Stone Pieces */
+/* Soft Matte Jade-Stone Pieces */
 :root[data-theme="light"] .piece,
 :root[data-theme="light"] .mini-piece {
-  background: radial-gradient(circle at 32% 26%, #ffffff 0%, #f6f8fa 52%, #e2e8ed 86%, #cbd4dc 100%);
+  background: radial-gradient(circle at 32% 26%, #f2f5f7 0%, #e4eaee 52%, #cfd8df 86%, #b8c4cd 100%);
   box-shadow:
-    0 4px 10px rgba(32, 48, 60, 0.22),
-    0 1.5px 3px rgba(32, 48, 60, 0.16),
-    inset 0 2px 3px rgba(255, 255, 255, 0.95),
-    inset 0 -2.5px 4px rgba(108, 126, 140, 0.3);
+    0 4px 10px rgba(28, 44, 56, 0.26),
+    0 1.5px 3px rgba(28, 44, 56, 0.18),
+    inset 0 2px 3px rgba(255, 255, 255, 0.82),
+    inset 0 -2.5px 4px rgba(88, 106, 120, 0.34);
 }
 
 :root[data-theme="light"] .piece.red {
@@ -3823,44 +3823,44 @@ body::before {
 
 /* Cards, Buttons, Segmented Controls */
 :root[data-theme="light"] .card {
-  background: rgba(255, 255, 255, 0.86);
-  border-color: rgba(68, 88, 104, 0.14);
-  box-shadow: 0 8px 26px rgba(32, 52, 68, 0.07), 0 1px 2px rgba(32, 52, 68, 0.03);
+  background: rgba(243, 246, 248, 0.84);
+  border-color: rgba(62, 82, 98, 0.16);
+  box-shadow: 0 8px 24px rgba(32, 52, 68, 0.08), 0 1px 2px rgba(32, 52, 68, 0.03);
   backdrop-filter: blur(14px);
 }
 
 :root[data-theme="light"] .segmented,
 :root[data-theme="light"] .panel-tabs,
 :root[data-theme="light"] .teaching-subnav {
-  background: rgba(226, 234, 240, 0.75);
-  border-color: rgba(68, 88, 104, 0.14);
+  background: rgba(210, 220, 228, 0.74);
+  border-color: rgba(62, 82, 98, 0.15);
 }
 
 :root[data-theme="light"] .segmented button,
 :root[data-theme="light"] .panel-tabs button,
 :root[data-theme="light"] .teaching-subnav-btn {
-  color: #546572;
+  color: #495a67;
 }
 
 :root[data-theme="light"] .segmented button:hover,
 :root[data-theme="light"] .panel-tabs button:hover,
 :root[data-theme="light"] .teaching-subnav-btn:hover {
   color: #1c2a33;
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(244, 247, 249, 0.55);
 }
 
 :root[data-theme="light"] .segmented button.active,
 :root[data-theme="light"] .panel-tabs button.active,
 :root[data-theme="light"] .teaching-subnav-btn.active {
-  background: #ffffff;
+  background: #f4f7f9;
   color: #16594b;
-  border-color: rgba(22, 89, 75, 0.22);
-  box-shadow: 0 2px 8px rgba(32, 52, 68, 0.1);
+  border-color: rgba(22, 89, 75, 0.24);
+  box-shadow: 0 2px 7px rgba(32, 52, 68, 0.1);
 }
 
 :root[data-theme="light"] .teaching-subnav-badge {
   background: rgba(31, 43, 51, 0.08);
-  color: #546572;
+  color: #495a67;
 }
 
 :root[data-theme="light"] .teaching-subnav-btn.active .teaching-subnav-badge {
@@ -3869,15 +3869,15 @@ body::before {
 }
 
 :root[data-theme="light"] .wood-btn {
-  background: linear-gradient(180deg, #ffffff 0%, #f0f4f7 100%);
-  border-color: rgba(68, 88, 104, 0.2);
+  background: linear-gradient(180deg, #f3f6f8 0%, #e4ebef 100%);
+  border-color: rgba(62, 82, 98, 0.22);
   color: #24333d;
-  box-shadow: 0 1px 3px rgba(32, 52, 68, 0.06);
+  box-shadow: 0 1px 3px rgba(32, 52, 68, 0.07);
 }
 
 :root[data-theme="light"] .wood-btn:hover:not(:disabled) {
-  background: #ffffff;
-  border-color: rgba(22, 89, 75, 0.42);
+  background: #f7f9fb;
+  border-color: rgba(22, 89, 75, 0.44);
   color: #145346;
 }
 
@@ -4116,8 +4116,8 @@ body::before {
 
 :root[data-theme="light"] .modal-card,
 :root[data-theme="light"] .glossary-modal {
-  background: rgba(255, 255, 255, 0.96);
-  border-color: rgba(68, 88, 104, 0.16);
+  background: rgba(244, 247, 249, 0.96);
+  border-color: rgba(62, 82, 98, 0.18);
   color: #1f2b33;
   box-shadow: 0 24px 60px rgba(24, 42, 56, 0.18);
 }
