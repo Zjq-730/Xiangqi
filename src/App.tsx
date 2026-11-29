@@ -136,6 +136,24 @@ export function App() {
   const academyTimerRef = useRef<number | null>(null);
   const [flipped, setFlipped] = useState(false);
   const [soundPack, setSoundPack] = useState<SoundPack>(() => loadSoundPack());
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      const saved = localStorage.getItem('xiangqi_theme_v1');
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch {
+      // ignore
+    }
+    return 'light';
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('xiangqi_theme_v1', theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
 
   const [savedGames, setSavedGames] = useState<SavedGame[]>(() => loadSavedGames());
   const [selectedReviewGameId, setSelectedReviewGameId] = useState<string | null>(null);
@@ -2352,6 +2370,26 @@ export function App() {
                   </div>
                 </div>
               )}
+
+              <div className="settings-row">
+                <span className="settings-label">界面外观</span>
+                <div className="segmented">
+                  <button
+                    type="button"
+                    className={theme === 'light' ? 'active' : ''}
+                    onClick={() => setTheme('light')}
+                  >
+                    浅色 · 石盘
+                  </button>
+                  <button
+                    type="button"
+                    className={theme === 'dark' ? 'active' : ''}
+                    onClick={() => setTheme('dark')}
+                  >
+                    深色 · 古木
+                  </button>
+                </div>
+              </div>
 
               <div className="settings-row">
                 <span className="settings-label">竖状估值条</span>

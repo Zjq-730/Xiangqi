@@ -65,7 +65,7 @@ function renderStarMark(c: number, r: number) {
       key={`star-${r}-${c}`}
       d={segments.join(' ')}
       fill="none"
-      stroke="#442815"
+      stroke="var(--board-line, #442815)"
       strokeWidth="2.4"
       strokeLinecap="square"
     />
@@ -189,7 +189,7 @@ export const ChessBoard: React.FC<BoardProps> = ({
               width="820"
               height="920"
               fill="none"
-              stroke="#442815"
+              stroke="var(--board-line, #442815)"
               strokeWidth="4.5"
             />
             <rect
@@ -198,7 +198,7 @@ export const ChessBoard: React.FC<BoardProps> = ({
               width="800"
               height="900"
               fill="none"
-              stroke="#442815"
+              stroke="var(--board-line, #442815)"
               strokeWidth="2.4"
             />
 
@@ -212,7 +212,7 @@ export const ChessBoard: React.FC<BoardProps> = ({
                   y1={y}
                   x2="850"
                   y2={y}
-                  stroke="#442815"
+                  stroke="var(--board-line, #442815)"
                   strokeWidth="2.2"
                 />
               );
@@ -223,19 +223,19 @@ export const ChessBoard: React.FC<BoardProps> = ({
               const x = (idx + 1.5) * 100;
               return (
                 <g key={`v-${idx}`}>
-                  <line x1={x} y1="50" x2={x} y2="450" stroke="#442815" strokeWidth="2.2" />
-                  <line x1={x} y1="550" x2={x} y2="950" stroke="#442815" strokeWidth="2.2" />
+                  <line x1={x} y1="50" x2={x} y2="450" stroke="var(--board-line, #442815)" strokeWidth="2.2" />
+                  <line x1={x} y1="550" x2={x} y2="950" stroke="var(--board-line, #442815)" strokeWidth="2.2" />
                 </g>
               );
             })}
 
             {/* Top Nine-Palace Diagonals */}
-            <line x1="350" y1="50" x2="550" y2="250" stroke="#442815" strokeWidth="2.2" />
-            <line x1="550" y1="50" x2="350" y2="250" stroke="#442815" strokeWidth="2.2" />
+            <line x1="350" y1="50" x2="550" y2="250" stroke="var(--board-line, #442815)" strokeWidth="2.2" />
+            <line x1="550" y1="50" x2="350" y2="250" stroke="var(--board-line, #442815)" strokeWidth="2.2" />
 
             {/* Bottom Nine-Palace Diagonals */}
-            <line x1="350" y1="750" x2="550" y2="950" stroke="#442815" strokeWidth="2.2" />
-            <line x1="550" y1="750" x2="350" y2="950" stroke="#442815" strokeWidth="2.2" />
+            <line x1="350" y1="750" x2="550" y2="950" stroke="var(--board-line, #442815)" strokeWidth="2.2" />
+            <line x1="550" y1="750" x2="350" y2="950" stroke="var(--board-line, #442815)" strokeWidth="2.2" />
 
             {/* Cannon & Soldier Star Marks */}
             {STAR_POSITIONS.map(([r, c]) => renderStarMark(c, r))}
@@ -245,7 +245,7 @@ export const ChessBoard: React.FC<BoardProps> = ({
               x="255"
               y="518"
               textAnchor="middle"
-              fill="#4d2c16"
+              fill="var(--board-river, #4d2c16)"
               opacity="0.78"
               fontSize="50"
               fontFamily='"Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", serif'
@@ -257,7 +257,7 @@ export const ChessBoard: React.FC<BoardProps> = ({
               x="645"
               y="518"
               textAnchor="middle"
-              fill="#4d2c16"
+              fill="var(--board-river, #4d2c16)"
               opacity="0.78"
               fontSize="50"
               fontFamily='"Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", serif'
@@ -273,8 +273,8 @@ export const ChessBoard: React.FC<BoardProps> = ({
                 x={(i + 0.5) * 100}
                 y={highlightCoords ? '30' : '26'}
                 textAnchor="middle"
-                fill={highlightCoords ? '#1a3832' : '#5c391e'}
-                opacity={highlightCoords ? '0.95' : '0.65'}
+                fill={highlightCoords ? '#1a3832' : 'var(--board-coord, #5c391e)'}
+                opacity={highlightCoords ? '0.95' : '0.68'}
                 fontSize={highlightCoords ? '28' : '20'}
                 fontWeight={highlightCoords ? '700' : '400'}
                 fontFamily='"Kaiti SC", "STKaiti", "KaiTi", serif'
@@ -288,8 +288,8 @@ export const ChessBoard: React.FC<BoardProps> = ({
                 x={(i + 0.5) * 100}
                 y={highlightCoords ? '992' : '988'}
                 textAnchor="middle"
-                fill={highlightCoords ? '#a61c1c' : '#5c391e'}
-                opacity={highlightCoords ? '0.98' : '0.65'}
+                fill={highlightCoords ? '#a61c1c' : 'var(--board-coord, #5c391e)'}
+                opacity={highlightCoords ? '0.98' : '0.68'}
                 fontSize={highlightCoords ? '28' : '20'}
                 fontWeight={highlightCoords ? '700' : '400'}
                 fontFamily='"Kaiti SC", "STKaiti", "KaiTi", serif'
