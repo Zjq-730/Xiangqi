@@ -4146,40 +4146,172 @@ body::before {
 }
 
 :root[data-theme="light"] .glossary-close {
-  background: rgba(235, 241, 245, 0.9);
-  border-color: rgba(68, 88, 104, 0.16);
-  color: #3c4d5a;
+  background: rgba(230, 237, 242, 0.9);
+  border-color: rgba(62, 82, 98, 0.18);
+  color: #354754;
 }
 
 :root[data-theme="light"] .glossary-close:hover {
-  background: #ffffff;
+  background: #f5f8fa;
   color: #16594b;
 }
 
-:root[data-theme="light"] .glossary-sidebar,
-:root[data-theme="light"] .glossary-detail {
-  background: rgba(246, 249, 251, 0.85);
-  border-color: rgba(68, 88, 104, 0.14);
+:root[data-theme="light"] .glossary-sub,
+:root[data-theme="light"] .glossary-reader-index,
+:root[data-theme="light"] .glossary-empty {
+  color: #536471;
 }
 
-:root[data-theme="light"] .glossary-list-item {
-  color: #293842;
+:root[data-theme="light"] .glossary-toolbar {
+  background: rgba(232, 239, 244, 0.72);
+  border-bottom-color: rgba(62, 82, 98, 0.14);
 }
 
-:root[data-theme="light"] .glossary-list-item:hover {
+:root[data-theme="light"] .glossary-search {
+  background: #f7f9fb;
+  border-color: rgba(62, 82, 98, 0.22);
+  color: #536471;
+}
+
+:root[data-theme="light"] .glossary-search:focus-within {
+  border-color: rgba(22, 89, 75, 0.55);
+}
+
+:root[data-theme="light"] .glossary-search input {
+  background: transparent;
+  border: none;
+  color: #1c2a33;
+}
+
+:root[data-theme="light"] .glossary-search input::placeholder {
+  color: #708290;
+}
+
+:root[data-theme="light"] .glossary-tabs button {
+  background: rgba(244, 247, 249, 0.85);
+  border-color: rgba(62, 82, 98, 0.16);
+  color: #465764;
+}
+
+:root[data-theme="light"] .glossary-tabs button:hover {
+  color: #1c2a33;
+  background: #f7f9fb;
+}
+
+:root[data-theme="light"] .glossary-tabs button.active {
+  background: linear-gradient(180deg, #1f7a63 0%, #165c4a 100%);
+  border-color: rgba(16, 82, 66, 0.45);
+  color: #f4faf7;
+}
+
+:root[data-theme="light"] .glossary-sidebar {
+  background: rgba(232, 239, 244, 0.65);
+  border-right-color: rgba(62, 82, 98, 0.14);
+}
+
+:root[data-theme="light"] .glossary-nav-item {
+  background: rgba(246, 249, 251, 0.86);
+  border-color: rgba(62, 82, 98, 0.12);
+  color: #1f2b33;
+}
+
+:root[data-theme="light"] .glossary-nav-item:hover {
+  background: #f8fafb;
+  border-color: rgba(22, 89, 75, 0.32);
+}
+
+:root[data-theme="light"] .glossary-nav-item.active {
+  background: rgba(22, 89, 75, 0.12);
+  border-color: rgba(22, 89, 75, 0.52);
+  box-shadow: 0 3px 10px rgba(22, 89, 75, 0.1);
+}
+
+:root[data-theme="light"] .glossary-nav-title {
+  color: #172730;
+}
+
+:root[data-theme="light"] .glossary-nav-item.active .glossary-nav-title {
+  color: #125244;
+}
+
+:root[data-theme="light"] .glossary-nav-preview {
+  color: #536471;
+}
+
+:root[data-theme="light"] .glossary-reader {
+  background: rgba(245, 248, 250, 0.92);
+}
+
+:root[data-theme="light"] .glossary-reader-title {
+  color: #145345;
+}
+
+:root[data-theme="light"] .glossary-reader-summary {
   background: rgba(22, 89, 75, 0.08);
+  border-left-color: #1b6f5c;
+  color: #1b2a33;
 }
 
-:root[data-theme="light"] .glossary-list-item.active {
-  background: rgba(22, 89, 75, 0.14);
-  color: #124f42;
+:root[data-theme="light"] .glossary-reader-detail {
+  color: #263640;
 }
 
-:root[data-theme="light"] .glossary-detail-title {
+:root[data-theme="light"] .glossary-reader-tip {
+  background: rgba(25, 135, 96, 0.1);
+  border-color: rgba(25, 135, 96, 0.3);
+  color: #1b4d3a;
+}
+
+:root[data-theme="light"] .glossary-reader-tip svg {
+  color: #187a56;
+}
+
+:root[data-theme="light"] .glossary-reader-tip strong {
+  color: #125c42;
+}
+
+:root[data-theme="light"] .glossary-reader-tip p {
+  color: #214e3d;
+}
+
+:root[data-theme="light"] .glossary-keywords button {
+  background: rgba(232, 239, 244, 0.85);
+  border-color: rgba(62, 82, 98, 0.18);
+  color: #425461;
+}
+
+:root[data-theme="light"] .glossary-keywords button:hover {
+  background: #f7f9fb;
+  border-color: rgba(22, 89, 75, 0.45);
   color: #16594b;
 }
 
-:root[data-theme="light"] .glossary-detail-body,
-:root[data-theme="light"] .glossary-detail-example {
-  color: #2b3b46;
+:root[data-theme="light"] .glossary-cat.basics {
+  background: rgba(37, 99, 235, 0.1);
+  border-color: rgba(37, 99, 235, 0.25);
+  color: #1e4eb8;
+}
+
+:root[data-theme="light"] .glossary-cat.openings {
+  background: rgba(22, 128, 92, 0.12);
+  border-color: rgba(22, 128, 92, 0.28);
+  color: #126146;
+}
+
+:root[data-theme="light"] .glossary-cat.terms {
+  background: rgba(180, 112, 24, 0.12);
+  border-color: rgba(180, 112, 24, 0.28);
+  color: #8f530e;
+}
+
+:root[data-theme="light"] .glossary-cat.checkmates {
+  background: rgba(190, 42, 42, 0.11);
+  border-color: rgba(190, 42, 42, 0.26);
+  color: #a81e1e;
+}
+
+:root[data-theme="light"] .glossary-cat.proverbs {
+  background: rgba(126, 58, 202, 0.11);
+  border-color: rgba(126, 58, 202, 0.26);
+  color: #6b2ca8;
 }
