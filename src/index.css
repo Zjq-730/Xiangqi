@@ -4573,3 +4573,41 @@ body::before {
 :root[data-theme="light"] .gameover-inline-text {
   color: #164f42;
 }
+
+
+/* Piece Threat Halos (Red = own piece under attack, Green = opponent piece capturable) */
+.piece.threat-red {
+  box-shadow:
+    0 5px 9px rgba(38, 20, 8, 0.48),
+    0 0 0 3px rgba(235, 58, 58, 0.92),
+    0 0 14px rgba(235, 58, 58, 0.72),
+    inset 0 2px 3px rgba(255, 252, 240, 0.82),
+    inset 0 -3px 5px rgba(122, 78, 32, 0.42);
+}
+
+.piece.threat-green {
+  box-shadow:
+    0 5px 9px rgba(38, 20, 8, 0.48),
+    0 0 0 3px rgba(36, 206, 98, 0.92),
+    0 0 14px rgba(36, 206, 98, 0.72),
+    inset 0 2px 3px rgba(255, 252, 240, 0.82),
+    inset 0 -3px 5px rgba(122, 78, 32, 0.42);
+}
+
+:root[data-theme="light"] .piece.threat-red {
+  box-shadow:
+    0 4px 10px rgba(28, 44, 56, 0.24),
+    0 0 0 3px rgba(226, 48, 48, 0.9),
+    0 0 13px rgba(226, 48, 48, 0.58),
+    inset 0 2px 3px rgba(255, 255, 255, 0.85),
+    inset 0 -2.5px 4px rgba(88, 106, 120, 0.34);
+}
+
+:root[data-theme="light"] .piece.threat-green {
+  box-shadow:
+    0 4px 10px rgba(28, 44, 56, 0.24),
+    0 0 0 3px rgba(26, 188, 88, 0.9),
+    0 0 13px rgba(26, 188, 88, 0.56),
+    inset 0 2px 3px rgba(255, 255, 255, 0.85),
+    inset 0 -2.5px 4px rgba(88, 106, 120, 0.34);
+}

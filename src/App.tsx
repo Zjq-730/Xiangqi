@@ -74,6 +74,7 @@ import {
   findGeneral,
   getCapturedPieces,
   getLegalMovesForSquare,
+  getThreatenedSquares,
   isInCheck,
 } from './engine/xiangqi';
 
@@ -187,6 +188,23 @@ export function App() {
   const [showGlossary, setShowGlossary] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [evalBarMode, setEvalBarMode] = useState<'auto' | 'always' | 'hidden'>('auto');
+  const [threatRingMode, setThreatRingMode] = useState<'always' | 'teach' | 'off'>(() => {
+    try {
+      const saved = localStorage.getItem('xiangqi_threat_rings_v1');
+      if (saved === 'always' || saved === 'teach' || saved === 'off') return saved;
+    } catch {
+      // ignore
+    }
+    return 'always';
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('xiangqi_threat_rings_v1', threatRingMode);
+    } catch {
+      // ignore
+    }
+  }, [threatRingMode]);
   const [showNewGameModal, setShowNewGameModal] = useState(false);
   const [pendingSide, setPendingSide] = useState<Side>('red');
   const [resignedSide, setResignedSide] = useState<Side | null>(null);
@@ -1953,6 +1971,37 @@ export function App() {
       ? currentLessonStep.targetSquares ?? []
       : [];
 
+  const threatRings = useMemo(() => {
+    const enabled =
+      threatRingMode === 'always' || (threatRingMode === 'teach' && (teachingMode || reviewMode));
+    if (!enabled || academyActive) {
+      return { danger: [] as Pos[], attackable: [] as Pos[] };
+    }
+    const perspective: Side = reviewMode
+      ? activeReviewGame?.playerSide ?? playerSide
+      : sandboxActive
+        ? sandboxTurn
+        : playMode === 'pvp'
+          ? turn
+          : playMode === 'online' && onlineSession && onlineSession.side !== 'spectator'
+            ? onlineSession.side
+            : playerSide;
+    return getThreatenedSquares(displayedBoard, perspective);
+  }, [
+    threatRingMode,
+    teachingMode,
+    reviewMode,
+    academyActive,
+    activeReviewGame?.playerSide,
+    playerSide,
+    sandboxActive,
+    sandboxTurn,
+    playMode,
+    turn,
+    onlineSession,
+    displayedBoard,
+  ]);
+
   const handleSelectTeachingTab = (tab: TeachingTab) => {
     clearAcademyTimer();
     exitSandbox();
@@ -2106,6 +2155,8 @@ export function App() {
               sandboxMoveCount={sandboxMoves.length}
               highlightCoords={academyHighlightCoords}
               targetSquares={academyTargetSquares}
+              dangerSquares={threatRings.danger}
+              attackableSquares={threatRings.attackable}
               onSquareClick={handleSquareClick}
               onReturnToLive={() => setViewStep(null)}
               onResumeFromReplay={handleResumeFromReplay}
@@ -2380,6 +2431,33 @@ export function App() {
                     onClick={() => setTheme('dark')}
                   >
                     深色 · 古木
+                  </button>
+                </div>
+              </div>
+
+              <div className="settings-row">
+                <span className="settings-label">威胁红绿圈</span>
+                <div className="segmented">
+                  <button
+                    type="button"
+                    className={threatRingMode === 'always' ? 'active' : ''}
+                    onClick={() => setThreatRingMode('always')}
+                  >
+                    开启
+                  </button>
+                  <button
+                    type="button"
+                    className={threatRingMode === 'teach' ? 'active' : ''}
+                    onClick={() => setThreatRingMode('teach')}
+                  >
+                    仅教学
+                  </button>
+                  <button
+                    type="button"
+                    className={threatRingMode === 'off' ? 'active' : ''}
+                    onClick={() => setThreatRingMode('off')}
+                  >
+                    关闭
                   </button>
                 </div>
               </div>

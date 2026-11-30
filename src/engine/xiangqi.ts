@@ -453,6 +453,38 @@ export function generateAllLegalMoves(board: Board, side: Side): Move[] {
   return legal;
 }
 
+/**
+ * Compute threatened pieces from `perspectiveSide`'s viewpoint:
+ * - `danger`: own pieces currently attackable by opponent (red ring)
+ * - `attackable`: opponent pieces currently attackable by own side (green ring)
+ */
+export function getThreatenedSquares(
+  board: Board,
+  perspectiveSide: Side
+): { danger: Pos[]; attackable: Pos[] } {
+  const work = cloneBoard(board);
+  const oppSide = oppositeSide(perspectiveSide);
+
+  const dangerMap = new Map<string, Pos>();
+  for (const m of generateAllLegalMoves(work, oppSide)) {
+    if (m.captured && m.captured.side === perspectiveSide) {
+      dangerMap.set(`${m.to.r},${m.to.c}`, m.to);
+    }
+  }
+
+  const attackMap = new Map<string, Pos>();
+  for (const m of generateAllLegalMoves(work, perspectiveSide)) {
+    if (m.captured && m.captured.side === oppSide) {
+      attackMap.set(`${m.to.r},${m.to.c}`, m.to);
+    }
+  }
+
+  return {
+    danger: Array.from(dangerMap.values()),
+    attackable: Array.from(attackMap.values()),
+  };
+}
+
 /** Evaluate game status for the side about to move */
 export function evaluateGameStatus(
   board: Board,

@@ -18,6 +18,8 @@ interface BoardProps {
   sandboxMoveCount?: number;
   highlightCoords?: boolean;
   targetSquares?: Pos[];
+  dangerSquares?: Pos[];
+  attackableSquares?: Pos[];
   onSquareClick: (r: number, c: number) => void;
   onReturnToLive?: () => void;
   onResumeFromReplay?: () => void;
@@ -88,6 +90,8 @@ export const ChessBoard: React.FC<BoardProps> = ({
   sandboxMoveCount = 0,
   highlightCoords = false,
   targetSquares = [],
+  dangerSquares = [],
+  attackableSquares = [],
   onSquareClick,
   onReturnToLive,
   onResumeFromReplay,
@@ -98,6 +102,8 @@ export const ChessBoard: React.FC<BoardProps> = ({
     legalMap.set(`${m.to.r},${m.to.c}`, m);
   }
   const targetSet = new Set<string>(targetSquares.map((p) => `${p.r},${p.c}`));
+  const dangerSet = new Set<string>(dangerSquares.map((p) => `${p.r},${p.c}`));
+  const attackableSet = new Set<string>(attackableSquares.map((p) => `${p.r},${p.c}`));
 
   // Convert logical (r, c) to visual (vr, vc)
   const toVisual = (r: number, c: number) => ({
@@ -140,6 +146,8 @@ export const ChessBoard: React.FC<BoardProps> = ({
       const isHintTo = hintMove?.to.r === r && hintMove?.to.c === c;
       const isCheckedKing = checkedKingPos?.r === r && checkedKingPos?.c === c;
       const isTargetSquare = targetSet.has(`${r},${c}`);
+      const isDangerPiece = !isCheckedKing && dangerSet.has(`${r},${c}`);
+      const isAttackablePiece = !isCheckedKing && attackableSet.has(`${r},${c}`);
       const isPlayable = Boolean(piece && interactiveSide && piece.side === interactiveSide && !isReplaying);
 
       cells.push(
@@ -161,6 +169,8 @@ export const ChessBoard: React.FC<BoardProps> = ({
                 isPlayable ? 'playable' : '',
                 isSelected ? 'selected' : '',
                 isCheckedKing ? 'checked' : '',
+                isDangerPiece ? 'threat-red' : '',
+                isAttackablePiece ? 'threat-green' : '',
               ]
                 .filter(Boolean)
                 .join(' ')}
