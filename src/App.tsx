@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpDown, BookMarked, SlidersHorizontal, X } from 'lucide-react';
 import { AcademyPanel } from './components/AcademyPanel';
+import { BanqiBoard } from './components/BanqiBoard';
+import { BanqiPanel } from './components/BanqiPanel';
 import { ChessBoard } from './components/Board';
 import { CapturedStrip } from './components/CapturedTray';
 import { CoachPanel } from './components/CoachPanel';
@@ -13,6 +15,18 @@ import { ReviewPanel } from './components/ReviewPanel';
 import { SandboxCard } from './components/SandboxCard';
 import { SidePanel } from './components/SidePanel';
 import { type TeachingTab, TeachingSubNav } from './components/TeachingSubNav';
+import {
+  type BanqiAction,
+  type BanqiBoard as BanqiBoardType,
+  type BanqiRecord,
+  applyBanqiAction,
+  chooseBanqiAiAction,
+  countBanqiRemaining,
+  createInitialBanqiBoard,
+  describeBanqiAction,
+  getAllBanqiActions,
+  getBanqiMovesForSquare,
+} from './engine/banqi';
 import {
   type JieqiBoard,
   type JieqiMove,
@@ -128,6 +142,19 @@ export function App() {
   const [jieqiAiThinking, setJieqiAiThinking] = useState(false);
   const [jieqiLastEvent, setJieqiLastEvent] = useState<string | null>(null);
   const jieqiAiTimerRef = useRef<number | null>(null);
+
+  // Banqi (4x8 半盘暗棋/翻翻棋) state
+  const [banqiMode, setBanqiMode] = useState<'ai' | 'pvp'>('ai');
+  const [banqiBoard, setBanqiBoard] = useState<BanqiBoardType>(() => createInitialBanqiBoard());
+  const [banqiPlayerSide, setBanqiPlayerSide] = useState<Side | null>(null);
+  const [banqiTurn, setBanqiTurn] = useState<Side | null>(null);
+  const [banqiHistory, setBanqiHistory] = useState<BanqiRecord[]>([]);
+  const [banqiSelectedPos, setBanqiSelectedPos] = useState<Pos | null>(null);
+  const [banqiAiThinking, setBanqiAiThinking] = useState(false);
+  const [banqiLastEvent, setBanqiLastEvent] = useState<string | null>(
+    '32 子全盘混洗扣放，请点击任意暗子翻开定色！'
+  );
+  const banqiAiTimerRef = useRef<number | null>(null);
 
   // Academy (基础微课 / 杀法闯关 / 互动棋谱) state
   const [academyProgress, setAcademyProgress] = useState<AcademyProgress>(() => loadAcademyProgress());
@@ -444,6 +471,222 @@ export function App() {
 
   const academyActive = teachingMode && !reviewMode && teachingTab !== 'coach';
   const jieqiActive = !teachingMode && !reviewMode && playVariant === 'jieqi';
+  const banqiActive = !teachingMode && !reviewMode && playVariant === 'banqi';
+
+  const banqiRemaining = useMemo(() => countBanqiRemaining(banqiBoard), [banqiBoard]);
+
+  const banqiWinner: Side | null = useMemo(() => {
+    if (!banqiActive) return null;
+    if (banqiRemaining.red === 0) return 'black';
+    if (banqiRemaining.black === 0) return 'red';
+    if (banqiTurn && getAllBanqiActions(banqiBoard, banqiTurn).length === 0) {
+      return oppositeSide(banqiTurn);
+    }
+    return null;
+  }, [banqiActive, banqiRemaining.red, banqiRemaining.black, banqiTurn, banqiBoard]);
+
+  const banqiLegalMoves = useMemo(() => {
+    if (!banqiActive || !banqiSelectedPos || banqiWinner || banqiAiThinking) return [];
+    return getBanqiMovesForSquare(banqiBoard, banqiSelectedPos.r, banqiSelectedPos.c);
+  }, [banqiActive, banqiSelectedPos, banqiWinner, banqiAiThinking, banqiBoard]);
+
+  const commitBanqiAction = useCallback(
+    (
+      action: BanqiAction,
+      curBoard: BanqiBoardType,
+      curTurn: Side | null,
+      curPlayerSide: Side | null,
+      curHistory: BanqiRecord[]
+    ) => {
+      let resolvedPlayerSide = curPlayerSide;
+      let actorSide = curTurn;
+
+      if (curTurn === null && action.kind === 'flip') {
+        const flipped = curBoard[action.pos.r]?.[action.pos.c];
+        if (flipped) {
+          resolvedPlayerSide = flipped.side;
+          actorSide = flipped.side;
+          setBanqiPlayerSide(flipped.side);
+        }
+      }
+
+      const nextB = applyBanqiAction(curBoard, action);
+      const nextTurn = actorSide ? oppositeSide(actorSide) : 'black';
+      const rem = countBanqiRemaining(nextB);
+      const label = describeBanqiAction(curBoard, action);
+
+      const gameFinished =
+        rem.red === 0 || rem.black === 0 || getAllBanqiActions(nextB, nextTurn).length === 0;
+
+      if (gameFinished) {
+        soundEngine.playCapture();
+        const winSide = rem.red === 0 ? 'black' : rem.black === 0 ? 'red' : (actorSide ?? 'red');
+        soundEngine.playGameOver(banqiMode === 'pvp' || winSide === resolvedPlayerSide);
+      } else if (action.kind === 'move' && action.captured) {
+        soundEngine.playCapture();
+      } else {
+        soundEngine.playMove();
+      }
+
+      const rec: BanqiRecord = {
+        action,
+        actor: actorSide,
+        label,
+        boardAfter: nextB,
+      };
+      setBanqiBoard(nextB);
+      setBanqiTurn(nextTurn);
+      setBanqiHistory([...curHistory, rec]);
+      setBanqiLastEvent(
+        curTurn === null && resolvedPlayerSide
+          ? `${label}（先手执${resolvedPlayerSide === 'red' ? '红' : '黑'}）`
+          : label
+      );
+      setBanqiSelectedPos(null);
+    },
+    [banqiMode]
+  );
+
+  // Banqi AI auto-move with 1-second thinking time
+  useEffect(() => {
+    if (
+      !banqiActive ||
+      banqiMode !== 'ai' ||
+      !banqiPlayerSide ||
+      !banqiTurn ||
+      banqiTurn === banqiPlayerSide ||
+      banqiWinner
+    ) {
+      setBanqiAiThinking(false);
+      return;
+    }
+    const aiSide = oppositeSide(banqiPlayerSide);
+    setBanqiAiThinking(true);
+    if (banqiAiTimerRef.current) window.clearTimeout(banqiAiTimerRef.current);
+    banqiAiTimerRef.current = window.setTimeout(() => {
+      banqiAiTimerRef.current = null;
+      const aiAct = chooseBanqiAiAction(banqiBoard, aiSide);
+      setBanqiAiThinking(false);
+      if (aiAct) {
+        commitBanqiAction(aiAct, banqiBoard, aiSide, banqiPlayerSide, banqiHistory);
+      }
+    }, 1000);
+    return () => {
+      if (banqiAiTimerRef.current) {
+        window.clearTimeout(banqiAiTimerRef.current);
+        banqiAiTimerRef.current = null;
+      }
+    };
+  }, [
+    banqiActive,
+    banqiMode,
+    banqiPlayerSide,
+    banqiTurn,
+    banqiWinner,
+    banqiBoard,
+    banqiHistory,
+    commitBanqiAction,
+  ]);
+
+  const handleBanqiNewGame = useCallback(() => {
+    if (banqiAiTimerRef.current) {
+      window.clearTimeout(banqiAiTimerRef.current);
+      banqiAiTimerRef.current = null;
+    }
+    setBanqiAiThinking(false);
+    setBanqiBoard(createInitialBanqiBoard());
+    setBanqiPlayerSide(null);
+    setBanqiTurn(null);
+    setBanqiHistory([]);
+    setBanqiSelectedPos(null);
+    setBanqiLastEvent('已重新洗牌，点击任意暗子翻开定色！');
+  }, []);
+
+  const handleBanqiUndo = useCallback(() => {
+    if (banqiHistory.length === 0 || banqiAiThinking) return;
+    let targetLen = banqiHistory.length - 1;
+    if (banqiMode === 'ai' && banqiTurn === banqiPlayerSide && banqiHistory.length >= 2) {
+      targetLen = banqiHistory.length - 2;
+    }
+    if (targetLen <= 0) {
+      handleBanqiNewGame();
+      return;
+    }
+    const nextHist = banqiHistory.slice(0, targetLen);
+    const prevRec = nextHist[targetLen - 1];
+    setBanqiHistory(nextHist);
+    setBanqiBoard(prevRec.boardAfter);
+    setBanqiTurn(prevRec.actor ? oppositeSide(prevRec.actor) : null);
+    setBanqiSelectedPos(null);
+    setBanqiLastEvent('已悔棋');
+  }, [banqiHistory, banqiAiThinking, banqiMode, banqiTurn, banqiPlayerSide, handleBanqiNewGame]);
+
+  const handleBanqiSquareClick = useCallback(
+    (r: number, c: number) => {
+      if (!banqiActive || banqiWinner || banqiAiThinking) return;
+      if (banqiMode === 'ai' && banqiPlayerSide && banqiTurn && banqiTurn !== banqiPlayerSide) {
+        return;
+      }
+
+      const clicked = banqiBoard[r][c];
+
+      // First flip of the entire game
+      if (banqiTurn === null) {
+        if (clicked && !clicked.revealed) {
+          commitBanqiAction({ kind: 'flip', pos: { r, c } }, banqiBoard, null, null, banqiHistory);
+        }
+        return;
+      }
+
+      // If a revealed piece is selected, check if clicked square is a legal move/capture
+      if (banqiSelectedPos) {
+        const move = banqiLegalMoves.find(
+          (m) => m.kind === 'move' && m.to.r === r && m.to.c === c
+        );
+        if (move) {
+          commitBanqiAction(move, banqiBoard, banqiTurn, banqiPlayerSide, banqiHistory);
+          return;
+        }
+        if (banqiSelectedPos.r === r && banqiSelectedPos.c === c) {
+          setBanqiSelectedPos(null);
+          return;
+        }
+      }
+
+      // Clicking any face-down tile flips it immediately
+      if (clicked && !clicked.revealed) {
+        commitBanqiAction(
+          { kind: 'flip', pos: { r, c } },
+          banqiBoard,
+          banqiTurn,
+          banqiPlayerSide,
+          banqiHistory
+        );
+        return;
+      }
+
+      // Selecting own revealed piece
+      if (clicked && clicked.revealed && clicked.side === banqiTurn) {
+        soundEngine.playSelect();
+        setBanqiSelectedPos({ r, c });
+      } else {
+        setBanqiSelectedPos(null);
+      }
+    },
+    [
+      banqiActive,
+      banqiWinner,
+      banqiAiThinking,
+      banqiMode,
+      banqiPlayerSide,
+      banqiTurn,
+      banqiBoard,
+      banqiSelectedPos,
+      banqiLegalMoves,
+      banqiHistory,
+      commitBanqiAction,
+    ]
+  );
 
   const jieqiInCheck = useMemo(
     () => (jieqiActive ? isJieqiInCheck(jieqiBoard, jieqiTurn) : false),
@@ -784,7 +1027,7 @@ export function App() {
   // Trigger AI move when it's AI's turn and we're in live AI playing state
   useEffect(() => {
     const aiSide = oppositeSide(playerSide);
-    if (playMode !== 'ai' || reviewMode || academyActive || jieqiActive || gameStatus.state !== 'playing') {
+    if (playMode !== 'ai' || reviewMode || academyActive || jieqiActive || banqiActive || gameStatus.state !== 'playing') {
       setAiThinking(false);
       return;
     }
@@ -852,7 +1095,7 @@ export function App() {
       }
       controller.abort();
     };
-  }, [playMode, reviewMode, academyActive, jieqiActive, pikafishReady, board, turn, playerSide, difficulty, gameStatus.state, history.length, viewStep]);
+  }, [playMode, reviewMode, academyActive, jieqiActive, banqiActive, pikafishReady, board, turn, playerSide, difficulty, gameStatus.state, history.length, viewStep]);
 
   // Teaching Mode: automatically compute and show hint on the board whenever it's a human's turn
   const activeHumanSide: Side | null =
@@ -2157,6 +2400,7 @@ export function App() {
   const showEvalBar =
     !academyActive &&
     !jieqiActive &&
+    !banqiActive &&
     (evalBarMode === 'always' || (evalBarMode === 'auto' && (teachingMode || reviewMode)));
 
   const topLostSide: Side = flipped ? 'red' : 'black';
@@ -2402,60 +2646,85 @@ export function App() {
           )}
 
           <div className="board-column">
-            {!academyActive && !jieqiActive && <CapturedStrip side={topLostSide} pieces={topLostPieces} />}
+            {!academyActive && !jieqiActive && !banqiActive && (
+              <CapturedStrip side={topLostSide} pieces={topLostPieces} />
+            )}
 
-            <ChessBoard
-              board={displayedBoard}
-              flipped={academyActive ? false : flipped}
-              selectedPos={
-                jieqiActive
-                  ? selectedPos
-                  : academyActive
+            {banqiActive ? (
+              <BanqiBoard
+                board={banqiBoard}
+                selectedPos={banqiSelectedPos}
+                legalMoves={banqiLegalMoves}
+                lastAction={
+                  banqiHistory.length > 0 ? banqiHistory[banqiHistory.length - 1].action : null
+                }
+                interactiveSide={banqiTurn}
+                canInteract={
+                  !banqiWinner &&
+                  !banqiAiThinking &&
+                  (banqiMode === 'pvp' ||
+                    !banqiPlayerSide ||
+                    !banqiTurn ||
+                    banqiTurn === banqiPlayerSide)
+                }
+                onSquareClick={handleBanqiSquareClick}
+              />
+            ) : (
+              <ChessBoard
+                board={displayedBoard}
+                flipped={academyActive ? false : flipped}
+                selectedPos={
+                  jieqiActive
                     ? selectedPos
-                    : sandboxActive
+                    : academyActive
                       ? selectedPos
-                      : reviewMode || isReplaying
-                        ? null
-                        : selectedPos
-              }
-              legalTargets={legalTargets}
-              lastMove={displayedLastMove}
-              hintMove={displayedHintMove}
-              checkedKingPos={checkedKingPos}
-              interactiveSide={
-                jieqiActive
-                  ? jieqiWinner || jieqiAiThinking
-                    ? null
-                    : jieqiMode === 'pvp'
-                      ? jieqiTurn
-                      : jieqiTurn === 'red'
-                        ? 'red'
-                        : null
-                  : academyActive
-                    ? academyInteractiveSide
-                    : sandboxActive
-                      ? sandboxTurn
-                      : !reviewMode && !isReplaying && !aiThinking
-                        ? activeHumanSide
-                        : null
-              }
-              showCheckToast={!academyActive && !reviewMode && !sandboxActive && showCheckToast}
-              isReplaying={!academyActive && !jieqiActive && isReplaying}
-              replayStepLabel={viewStep === 0 ? '开局局面' : `第 ${viewStep} 步`}
-              isSandbox={!academyActive && !jieqiActive && sandboxActive}
-              sandboxMoveCount={sandboxMoves.length}
-              highlightCoords={academyHighlightCoords}
-              targetSquares={academyTargetSquares}
-              dangerSquares={threatRings.danger}
-              attackableSquares={threatRings.attackable}
-              hiddenSquares={jieqiHiddenSquares}
-              onSquareClick={handleSquareClick}
-              onReturnToLive={() => setViewStep(null)}
-              onResumeFromReplay={handleResumeFromReplay}
-              onExitSandbox={exitSandbox}
-            />
+                      : sandboxActive
+                        ? selectedPos
+                        : reviewMode || isReplaying
+                          ? null
+                          : selectedPos
+                }
+                legalTargets={legalTargets}
+                lastMove={displayedLastMove}
+                hintMove={displayedHintMove}
+                checkedKingPos={checkedKingPos}
+                interactiveSide={
+                  jieqiActive
+                    ? jieqiWinner || jieqiAiThinking
+                      ? null
+                      : jieqiMode === 'pvp'
+                        ? jieqiTurn
+                        : jieqiTurn === 'red'
+                          ? 'red'
+                          : null
+                    : academyActive
+                      ? academyInteractiveSide
+                      : sandboxActive
+                        ? sandboxTurn
+                        : !reviewMode && !isReplaying && !aiThinking
+                          ? activeHumanSide
+                          : null
+                }
+                showCheckToast={!academyActive && !reviewMode && !sandboxActive && showCheckToast}
+                isReplaying={!academyActive && !jieqiActive && isReplaying}
+                replayStepLabel={viewStep === 0 ? '开局局面' : `第 ${viewStep} 步`}
+                isSandbox={!academyActive && !jieqiActive && sandboxActive}
+                sandboxMoveCount={sandboxMoves.length}
+                highlightCoords={academyHighlightCoords}
+                targetSquares={academyTargetSquares}
+                dangerSquares={threatRings.danger}
+                attackableSquares={threatRings.attackable}
+                hiddenSquares={jieqiHiddenSquares}
+                onSquareClick={handleSquareClick}
+                onReturnToLive={() => setViewStep(null)}
+                onResumeFromReplay={handleResumeFromReplay}
+                onExitSandbox={exitSandbox}
+              />
+            )}
 
-            {!academyActive && !jieqiActive && <CapturedStrip side={bottomLostSide} pieces={bottomLostPieces} />}
+            {!academyActive && !jieqiActive && !banqiActive && (
+              <CapturedStrip side={bottomLostSide} pieces={bottomLostPieces} />
+            )}
           </div>
         </div>
 
@@ -2526,6 +2795,29 @@ export function App() {
             }}
             onToggleManualHint={() => setManualShowHint((v) => !v)}
             onResetManual={() => handleSelectManual(manualId)}
+          />
+        ) : banqiActive ? (
+          <BanqiPanel
+            activeVariant={playVariant}
+            onSelectVariant={(v) => {
+              setSelectedPos(null);
+              setBanqiSelectedPos(null);
+              setPlayVariant(v);
+            }}
+            banqiMode={banqiMode}
+            onChangeBanqiMode={(m) => {
+              setBanqiMode(m);
+              setBanqiSelectedPos(null);
+            }}
+            playerSide={banqiPlayerSide}
+            turn={banqiTurn}
+            aiThinking={banqiAiThinking}
+            winner={banqiWinner}
+            remaining={banqiRemaining}
+            history={banqiHistory}
+            lastEventText={banqiLastEvent}
+            onUndo={handleBanqiUndo}
+            onNewGame={handleBanqiNewGame}
           />
         ) : jieqiActive ? (
           <JieqiPanel

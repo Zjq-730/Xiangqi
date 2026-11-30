@@ -1,7 +1,7 @@
 import React from 'react';
-import { EyeOff, Swords } from 'lucide-react';
+import { EyeOff, Grid2x2, Swords } from 'lucide-react';
 
-export type PlayVariant = 'standard' | 'jieqi';
+export type PlayVariant = 'standard' | 'jieqi' | 'banqi';
 
 interface PlaySubNavProps {
   activeVariant: PlayVariant;
@@ -13,7 +13,7 @@ export const PlaySubNav: React.FC<PlaySubNavProps> = ({
   onSelectVariant,
 }) => {
   return (
-    <div className="play-subnav" role="tablist" aria-label="对弈玩法切换">
+    <div className="play-subnav three-cols" role="tablist" aria-label="对弈玩法切换">
       <button
         type="button"
         role="tab"
@@ -33,6 +33,16 @@ export const PlaySubNav: React.FC<PlaySubNavProps> = ({
       >
         <EyeOff size={13} />
         <span>揭棋</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={activeVariant === 'banqi'}
+        className={`play-subnav-btn ${activeVariant === 'banqi' ? 'active' : ''}`}
+        onClick={() => onSelectVariant('banqi')}
+      >
+        <Grid2x2 size={13} />
+        <span>暗棋</span>
       </button>
     </div>
   );
