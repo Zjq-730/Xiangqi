@@ -4129,9 +4129,14 @@ body::before {
 }
 
 :root[data-theme="light"] .modal-desc,
-:root[data-theme="light"] .settings-label,
-:root[data-theme="light"] .settings-engine-info {
+:root[data-theme="light"] .settings-label {
   color: #4f606d;
+}
+
+:root[data-theme="light"] .settings-engine-info {
+  background: rgba(232, 239, 244, 0.88);
+  border: 1px solid rgba(62, 82, 98, 0.16);
+  color: #24333d;
 }
 
 :root[data-theme="light"] .side-option {

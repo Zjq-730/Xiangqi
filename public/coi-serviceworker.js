@@ -1,4 +1,4 @@
-/* Cross-Origin Isolation Service Worker for GitHub Pages (enables SharedArrayBuffer for Fairy-Stockfish WASM) */
+/* Cross-Origin Isolation Service Worker for GitHub Pages (Safari + Chrome + Firefox compatible) */
 if (typeof window === 'undefined') {
   self.addEventListener('install', () => self.skipWaiting());
   self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
@@ -9,7 +9,6 @@ if (typeof window === 'undefined') {
       return;
     }
     const url = new URL(req.url);
-    // Only inject COOP/COEP headers on same-origin responses so external APIs (e.g. DeepSeek) are untouched
     if (url.origin !== self.location.origin) {
       return;
     }
@@ -18,18 +17,17 @@ if (typeof window === 'undefined') {
         .then((response) => {
           if (response.status === 0) return response;
           const headers = new Headers(response.headers);
-          headers.set('Cross-Origin-Embedder-Policy', 'credentialless');
+          // Safari requires 'require-corp' (it does not support 'credentialless')
+          headers.set('Cross-Origin-Embedder-Policy', 'require-corp');
           headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+          headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
           return new Response(response.body, {
             status: response.status,
             statusText: response.statusText,
             headers,
           });
         })
-        .catch((err) => {
-          console.error('[coi-sw] fetch failed:', err);
-          return fetch(req);
-        })
+        .catch(() => fetch(req))
     );
   });
 } else {
@@ -38,18 +36,28 @@ if (typeof window === 'undefined') {
     if (!('serviceWorker' in navigator)) return;
     if (!window.isSecureContext) return;
 
-    const reloadedKey = 'xiangqi_coi_reloaded_v1';
+    const reloadedKey = 'xiangqi_coi_reloaded_v2';
     const scriptEl = document.currentScript;
     const swUrl = scriptEl && scriptEl.src ? scriptEl.src : './coi-serviceworker.js';
+
+    const reloadOnce = () => {
+      try {
+        if (sessionStorage.getItem(reloadedKey)) return;
+        sessionStorage.setItem(reloadedKey, '1');
+      } catch {
+        // ignore
+      }
+      window.location.reload();
+    };
 
     navigator.serviceWorker
       .register(swUrl)
       .then((reg) => {
+        // Force update check so Safari picks up the new require-corp SW immediately
+        reg.update().catch(() => {});
+
         if (reg.active && !navigator.serviceWorker.controller) {
-          if (!sessionStorage.getItem(reloadedKey)) {
-            sessionStorage.setItem(reloadedKey, '1');
-            window.location.reload();
-          }
+          reloadOnce();
           return;
         }
         reg.addEventListener('updatefound', () => {
@@ -57,16 +65,13 @@ if (typeof window === 'undefined') {
           if (!installing) return;
           installing.addEventListener('statechange', () => {
             if (installing.state === 'activated' && !window.crossOriginIsolated) {
-              if (!sessionStorage.getItem(reloadedKey)) {
-                sessionStorage.setItem(reloadedKey, '1');
-                window.location.reload();
-              }
+              reloadOnce();
             }
           });
         });
       })
       .catch(() => {
-        // Silently fall back to built-in JS engine if SW registration is blocked
+        // Silently fall back to built-in JS engine if SW is blocked
       });
   })();
 }
