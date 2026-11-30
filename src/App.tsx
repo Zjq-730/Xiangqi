@@ -213,6 +213,8 @@ export function App() {
   const workerRef = useRef<Worker | null>(null);
   const reqIdRef = useRef(0);
   const activeAiReqRef = useRef<number | null>(null);
+  const aiMoveStartTimeRef = useRef<number>(0);
+  const aiDelayTimerRef = useRef<number | null>(null);
   const activeHintReqRef = useRef<number | null>(null);
   const activeReviewReqRef = useRef<number | null>(null);
   const activeSandboxReqRef = useRef<number | null>(null);
@@ -373,12 +375,23 @@ export function App() {
       const { id, kind, move, review } = e.data;
       if (kind === 'move') {
         if (id !== activeAiReqRef.current) return;
-        activeAiReqRef.current = null;
-        setAiThinking(false);
-        if (move) {
-          const { board: b, turn: t, history: h, commitMove: commit } = stateRef.current;
-          setLastOpponentMove(explainMove(b, move, h.length));
-          commit(move, b, t, h);
+        const remaining = Math.max(0, 1000 - (performance.now() - aiMoveStartTimeRef.current));
+        const applyAiMove = () => {
+          if (id !== activeAiReqRef.current) return;
+          activeAiReqRef.current = null;
+          aiDelayTimerRef.current = null;
+          setAiThinking(false);
+          if (move) {
+            const { board: b, turn: t, history: h, commitMove: commit } = stateRef.current;
+            setLastOpponentMove(explainMove(b, move, h.length));
+            commit(move, b, t, h);
+          }
+        };
+        if (remaining > 0) {
+          if (aiDelayTimerRef.current) window.clearTimeout(aiDelayTimerRef.current);
+          aiDelayTimerRef.current = window.setTimeout(applyAiMove, remaining);
+        } else {
+          applyAiMove();
         }
       } else if (kind === 'hint') {
         if (id !== activeHintReqRef.current) return;
@@ -597,9 +610,10 @@ export function App() {
     setAiThinking(true);
     const id = ++reqIdRef.current;
     activeAiReqRef.current = id;
+    aiMoveStartTimeRef.current = performance.now();
     const controller = new AbortController();
 
-    // Tiny natural delay so player's move registers visually first
+    // Small initial tick so player's move paints cleanly first, while total think time >= 1000ms
     const timer = window.setTimeout(async () => {
       if (activeAiReqRef.current !== id) return;
 
@@ -612,12 +626,23 @@ export function App() {
         );
         if (activeAiReqRef.current !== id) return;
         if (res?.bestMove) {
-          activeAiReqRef.current = null;
-          setAiThinking(false);
-          const { board: b, turn: t, history: h, commitMove: commit } = stateRef.current;
-          setLastOpponentMove(explainMove(b, res.bestMove, h.length));
-          commit(res.bestMove, b, t, h);
-          setNnueEval(res.scoreCp);
+          const remaining = Math.max(0, 1000 - (performance.now() - aiMoveStartTimeRef.current));
+          const applyPikafishMove = () => {
+            if (activeAiReqRef.current !== id) return;
+            activeAiReqRef.current = null;
+            aiDelayTimerRef.current = null;
+            setAiThinking(false);
+            const { board: b, turn: t, history: h, commitMove: commit } = stateRef.current;
+            setLastOpponentMove(explainMove(b, res.bestMove!, h.length));
+            commit(res.bestMove!, b, t, h);
+            setNnueEval(res.scoreCp);
+          };
+          if (remaining > 0) {
+            if (aiDelayTimerRef.current) window.clearTimeout(aiDelayTimerRef.current);
+            aiDelayTimerRef.current = window.setTimeout(applyPikafishMove, remaining);
+          } else {
+            applyPikafishMove();
+          }
           return;
         }
       }
@@ -637,6 +662,10 @@ export function App() {
 
     return () => {
       window.clearTimeout(timer);
+      if (aiDelayTimerRef.current) {
+        window.clearTimeout(aiDelayTimerRef.current);
+        aiDelayTimerRef.current = null;
+      }
       controller.abort();
     };
   }, [playMode, reviewMode, academyActive, pikafishReady, board, turn, playerSide, difficulty, gameStatus.state, history.length, viewStep]);
