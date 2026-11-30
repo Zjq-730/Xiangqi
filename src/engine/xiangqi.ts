@@ -454,9 +454,9 @@ export function generateAllLegalMoves(board: Board, side: Side): Move[] {
 }
 
 /**
- * Compute threatened pieces from `perspectiveSide`'s viewpoint:
- * - `danger`: own pieces currently attackable by opponent (red ring)
- * - `attackable`: opponent pieces currently attackable by own side (green ring)
+ * Compute threatened UNDEFENDED ("无根") pieces from `perspectiveSide`'s viewpoint:
+ * - `danger`: own undefended pieces currently attackable by opponent (red ring)
+ * - `attackable`: opponent undefended pieces currently attackable by own side (green ring)
  */
 export function getThreatenedSquares(
   board: Board,
@@ -465,16 +465,25 @@ export function getThreatenedSquares(
   const work = cloneBoard(board);
   const oppSide = oppositeSide(perspectiveSide);
 
+  const isUndefendedCapture = (m: Move, defenderSide: Side): boolean => {
+    if (!m.captured || m.captured.type === 'K') return false;
+    makeMoveInPlace(work, m);
+    const defenders = generateAllLegalMoves(work, defenderSide);
+    const hasRecapture = defenders.some((dm) => dm.to.r === m.to.r && dm.to.c === m.to.c);
+    unmakeMoveInPlace(work, m);
+    return !hasRecapture;
+  };
+
   const dangerMap = new Map<string, Pos>();
   for (const m of generateAllLegalMoves(work, oppSide)) {
-    if (m.captured && m.captured.side === perspectiveSide) {
+    if (m.captured && m.captured.side === perspectiveSide && isUndefendedCapture(m, perspectiveSide)) {
       dangerMap.set(`${m.to.r},${m.to.c}`, m.to);
     }
   }
 
   const attackMap = new Map<string, Pos>();
   for (const m of generateAllLegalMoves(work, perspectiveSide)) {
-    if (m.captured && m.captured.side === oppSide) {
+    if (m.captured && m.captured.side === oppSide && isUndefendedCapture(m, oppSide)) {
       attackMap.set(`${m.to.r},${m.to.c}`, m.to);
     }
   }
