@@ -4660,30 +4660,21 @@ body::before {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
 }
 
-/* Face-Down Jieqi Pieces (Dark Wood) */
+/* Face-Down Jieqi Pieces (Neutral — color unknown until flipped!) */
 .piece.hidden-piece {
   font-size: clamp(14px, 2.2vw, 21px);
   letter-spacing: 0;
 }
 
-.piece.hidden-piece.red {
-  background: radial-gradient(circle at 32% 28%, #8f3028 0%, #691d18 58%, #47120f 100%);
-  color: rgba(255, 224, 185, 0.85);
+.piece.hidden-piece.red,
+.piece.hidden-piece.black {
+  background: radial-gradient(circle at 32% 28%, #70492e 0%, #4c2e1b 58%, #321d10 100%);
+  color: rgba(244, 214, 162, 0.85);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
   box-shadow:
-    0 5px 9px rgba(38, 20, 8, 0.5),
-    inset 0 2px 3px rgba(255, 198, 165, 0.25),
-    inset 0 -3px 5px rgba(24, 6, 4, 0.55);
-}
-
-.piece.hidden-piece.black {
-  background: radial-gradient(circle at 32% 28%, #3c4d49 0%, #24302d 58%, #141c1a 100%);
-  color: rgba(212, 228, 222, 0.8);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-  box-shadow:
-    0 5px 9px rgba(18, 24, 22, 0.52),
-    inset 0 2px 3px rgba(190, 220, 210, 0.2),
-    inset 0 -3px 5px rgba(4, 10, 8, 0.6);
+    0 5px 9px rgba(38, 20, 8, 0.48),
+    inset 0 2px 3px rgba(255, 224, 178, 0.25),
+    inset 0 -3px 5px rgba(20, 10, 4, 0.55);
 }
 
 .jieqi-event-pill {
@@ -4798,22 +4789,14 @@ body::before {
   box-shadow: 0 2px 7px rgba(32, 52, 68, 0.1);
 }
 
-:root[data-theme="light"] .piece.hidden-piece.red {
-  background: radial-gradient(circle at 32% 28%, #b3423b 0%, #8f2923 58%, #6e1b16 100%);
-  color: rgba(255, 242, 234, 0.92);
-  box-shadow:
-    0 4px 10px rgba(72, 24, 20, 0.26),
-    inset 0 2px 3px rgba(255, 220, 210, 0.3),
-    inset 0 -2.5px 4px rgba(48, 12, 10, 0.4);
-}
-
+:root[data-theme="light"] .piece.hidden-piece.red,
 :root[data-theme="light"] .piece.hidden-piece.black {
-  background: radial-gradient(circle at 32% 28%, #526673 0%, #384954 58%, #26343d 100%);
-  color: rgba(232, 242, 248, 0.9);
+  background: radial-gradient(circle at 32% 28%, #6d7f8c 0%, #4e606d 58%, #394852 100%);
+  color: rgba(240, 247, 251, 0.9);
   box-shadow:
     0 4px 10px rgba(28, 44, 56, 0.28),
-    inset 0 2px 3px rgba(220, 236, 246, 0.28),
-    inset 0 -2.5px 4px rgba(16, 26, 32, 0.45);
+    inset 0 2px 3px rgba(230, 242, 248, 0.28),
+    inset 0 -2.5px 4px rgba(18, 30, 38, 0.42);
 }
 
 :root[data-theme="light"] .jieqi-event-pill {

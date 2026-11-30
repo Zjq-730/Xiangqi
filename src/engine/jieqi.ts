@@ -2,7 +2,10 @@ import { type PieceType, type Pos, type Side, oppositeSide } from './types';
 import { COLS, ROWS, inBounds } from './xiangqi';
 
 export interface JieqiPiece {
+  /** True color of this piece (revealed once flipped) */
   side: Side;
+  /** Which half of the board this slot started on (determines who can move it while face-down) */
+  homeSide: Side;
   /** Piece type of the starting square (used while face-down) */
   homeType: PieceType;
   /** True hidden identity (used once revealed) */
@@ -45,7 +48,7 @@ const HOME_SLOTS: { r: number; c: number; type: PieceType }[] = [
   { r: 3, c: 8, type: 'P' },
 ];
 
-const PIECE_POOL: PieceType[] = [
+const SIDE_POOL: PieceType[] = [
   'R', 'R', 'H', 'H', 'E', 'E', 'A', 'A', 'C', 'C', 'P', 'P', 'P', 'P', 'P',
 ];
 
@@ -58,33 +61,46 @@ function shuffle<T>(arr: T[]): T[] {
   return copy;
 }
 
+/**
+ * Full-board mixed Jieqi:
+ * Generals start face-up; all 30 remaining pieces (15 Red + 15 Black) are
+ * shuffled together across ALL 30 non-General slots on both halves!
+ */
 export function createInitialJieqiBoard(): JieqiBoard {
   const board: JieqiBoard = Array.from({ length: ROWS }, () =>
     Array.from({ length: COLS }, () => null)
   );
 
   // Generals start face-up
-  board[0][4] = { side: 'black', homeType: 'K', actualType: 'K', revealed: true };
-  board[9][4] = { side: 'red', homeType: 'K', actualType: 'K', revealed: true };
+  board[0][4] = { side: 'black', homeSide: 'black', homeType: 'K', actualType: 'K', revealed: true };
+  board[9][4] = { side: 'red', homeSide: 'red', homeType: 'K', actualType: 'K', revealed: true };
 
-  const blackPool = shuffle(PIECE_POOL);
-  const redPool = shuffle(PIECE_POOL);
+  // Mix all 30 Red + Black pieces together!
+  const mixedPool: { side: Side; type: PieceType }[] = shuffle([
+    ...SIDE_POOL.map((type) => ({ side: 'red' as Side, type })),
+    ...SIDE_POOL.map((type) => ({ side: 'black' as Side, type })),
+  ]);
 
-  HOME_SLOTS.forEach((slot, idx) => {
+  let idx = 0;
+  for (const slot of HOME_SLOTS) {
+    const bp = mixedPool[idx++];
     board[slot.r][slot.c] = {
-      side: 'black',
+      side: bp.side,
+      homeSide: 'black',
       homeType: slot.type,
-      actualType: blackPool[idx],
+      actualType: bp.type,
       revealed: false,
     };
+    const rp = mixedPool[idx++];
     const redR = ROWS - 1 - slot.r;
     board[redR][slot.c] = {
-      side: 'red',
+      side: rp.side,
+      homeSide: 'red',
       homeType: slot.type,
-      actualType: redPool[idx],
+      actualType: rp.type,
       revealed: false,
     };
-  });
+  }
 
   return board;
 }
@@ -95,6 +111,11 @@ export function cloneJieqiBoard(board: JieqiBoard): JieqiBoard {
 
 export function getEffectiveType(p: JieqiPiece): PieceType {
   return p.revealed ? p.actualType : p.homeType;
+}
+
+/** Who controls this piece right now: homeSide while hidden, true side once revealed */
+export function getControllerSide(p: JieqiPiece): Side {
+  return p.revealed ? p.side : p.homeSide;
 }
 
 function inPalace(r: number, c: number, side: Side): boolean {
@@ -128,12 +149,13 @@ function generatePseudoMoves(board: JieqiBoard, r: number, c: number): JieqiMove
   const p = board[r][c];
   if (!p) return [];
   const type = getEffectiveType(p);
+  const controller = getControllerSide(p);
   const moves: JieqiMove[] = [];
 
   const pushIfValid = (nr: number, nc: number) => {
     if (!inBounds(nr, nc)) return;
     const target = board[nr][nc];
-    if (target && target.side === p.side) return;
+    if (target && getControllerSide(target) === controller) return;
     moves.push({
       from: { r, c },
       to: { r: nr, c: nc },
@@ -147,26 +169,26 @@ function generatePseudoMoves(board: JieqiBoard, r: number, c: number): JieqiMove
     for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
       const nr = r + dr;
       const nc = c + dc;
-      if (inPalace(nr, nc, p.side)) pushIfValid(nr, nc);
+      if (inPalace(nr, nc, controller)) pushIfValid(nr, nc);
     }
   } else if (type === 'A') {
-    // Official Jieqi rule: revealed Advisors can leave the palace and cross the river!
+    // Revealed Advisors can leave palace and cross river
     for (const [dr, dc] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
       const nr = r + dr;
       const nc = c + dc;
       if (!inBounds(nr, nc)) continue;
-      if (!p.revealed && !inPalace(nr, nc, p.side)) continue;
+      if (!p.revealed && !inPalace(nr, nc, controller)) continue;
       pushIfValid(nr, nc);
     }
   } else if (type === 'E') {
-    // Official Jieqi rule: revealed Elephants can cross the river!
+    // Revealed Elephants can cross river
     for (const [dr, dc] of [[-2, -2], [-2, 2], [2, -2], [2, 2]]) {
       const nr = r + dr;
       const nc = c + dc;
       if (!inBounds(nr, nc)) continue;
       if (!p.revealed) {
-        if (p.side === 'red' && nr < 5) continue;
-        if (p.side === 'black' && nr > 4) continue;
+        if (controller === 'red' && nr < 5) continue;
+        if (controller === 'black' && nr > 4) continue;
       }
       if (board[r + dr / 2][c + dc / 2] !== null) continue;
       pushIfValid(nr, nc);
@@ -198,7 +220,7 @@ function generatePseudoMoves(board: JieqiBoard, r: number, c: number): JieqiMove
         if (!t) {
           pushIfValid(nr, nc);
         } else {
-          if (t.side !== p.side) pushIfValid(nr, nc);
+          if (getControllerSide(t) !== controller) pushIfValid(nr, nc);
           break;
         }
         nr += dr;
@@ -219,7 +241,7 @@ function generatePseudoMoves(board: JieqiBoard, r: number, c: number): JieqiMove
             jumped = true;
           }
         } else if (t) {
-          if (t.side !== p.side) pushIfValid(nr, nc);
+          if (getControllerSide(t) !== controller) pushIfValid(nr, nc);
           break;
         }
         nr += dr;
@@ -227,9 +249,9 @@ function generatePseudoMoves(board: JieqiBoard, r: number, c: number): JieqiMove
       }
     }
   } else if (type === 'P') {
-    const forward = p.side === 'red' ? -1 : 1;
+    const forward = controller === 'red' ? -1 : 1;
     pushIfValid(r + forward, c);
-    const crossed = p.side === 'red' ? r <= 4 : r >= 5;
+    const crossed = controller === 'red' ? r <= 4 : r >= 5;
     if (crossed) {
       pushIfValid(r, c - 1);
       pushIfValid(r, c + 1);
@@ -251,6 +273,7 @@ export function applyJieqiMove(board: JieqiBoard, move: JieqiMove): JieqiBoard {
   return next;
 }
 
+/** Check if `side`'s General is attacked by any currently REVEALED opponent piece or flying general */
 export function isJieqiInCheck(board: JieqiBoard, side: Side): boolean {
   if (generalsFacingJieqi(board)) return true;
   const king = findJieqiGeneral(board, side);
@@ -259,7 +282,7 @@ export function isJieqiInCheck(board: JieqiBoard, side: Side): boolean {
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       const p = board[r][c];
-      if (!p || p.side !== opp) continue;
+      if (!p || !p.revealed || p.side !== opp) continue;
       const pseudo = generatePseudoMoves(board, r, c);
       if (pseudo.some((m) => m.to.r === king.r && m.to.c === king.c)) {
         return true;
@@ -272,11 +295,18 @@ export function isJieqiInCheck(board: JieqiBoard, side: Side): boolean {
 export function getJieqiLegalMovesForSquare(board: JieqiBoard, r: number, c: number): JieqiMove[] {
   const p = board[r][c];
   if (!p) return [];
+  const controller = getControllerSide(p);
   const pseudo = generatePseudoMoves(board, r, c);
   const legal: JieqiMove[] = [];
   for (const m of pseudo) {
-    const next = applyJieqiMove(board, m);
-    if (!isJieqiInCheck(next, p.side)) {
+    // Never peek at hidden piece's true identity during legality check;
+    // simulate as unrevealed for hidden flips so check legality doesn't leak secret info
+    const sim = cloneJieqiBoard(board);
+    const moving = sim[m.from.r][m.from.c];
+    if (!moving) continue;
+    sim[m.from.r][m.from.c] = null;
+    sim[m.to.r][m.to.c] = { ...moving };
+    if (!isJieqiInCheck(sim, controller)) {
       legal.push(m);
     }
   }
@@ -288,7 +318,7 @@ export function generateAllJieqiLegalMoves(board: JieqiBoard, side: Side): Jieqi
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       const p = board[r][c];
-      if (!p || p.side !== side) continue;
+      if (!p || getControllerSide(p) !== side) continue;
       all.push(...getJieqiLegalMovesForSquare(board, r, c));
     }
   }
@@ -300,34 +330,30 @@ const PIECE_VALUES: Record<PieceType, number> = {
   R: 920,
   C: 460,
   H: 430,
-  A: 240, // Advisors are stronger in Jieqi since they can cross the river!
-  E: 230, // Elephants too!
+  A: 240,
+  E: 230,
   P: 140,
 };
-
-const HIDDEN_EXPECTED_VALUE = 310;
 
 function evaluateJieqiBoard(board: JieqiBoard): number {
   let score = 0;
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       const p = board[r][c];
-      if (!p) continue;
-      let val = p.revealed ? PIECE_VALUES[p.actualType] : HIDDEN_EXPECTED_VALUE;
-      if (p.revealed && p.actualType === 'P') {
+      if (!p || !p.revealed) continue; // Fair: unrevealed pieces have 0 expected net bias since mixed!
+      let val = PIECE_VALUES[p.actualType];
+      if (p.actualType === 'P') {
         const crossed = p.side === 'red' ? r <= 4 : r >= 5;
         if (crossed) val += 85;
       }
-      // Small bonus for center control and advancing revealed pieces
-      const centerBonus = (4 - Math.abs(c - 4)) * 5;
-      val += centerBonus;
+      val += (4 - Math.abs(c - 4)) * 5;
       score += p.side === 'red' ? val : -val;
     }
   }
   return score;
 }
 
-/** Fair Jieqi AI: does NOT peek at hidden actualType until revealed! */
+/** Fair Mixed-Jieqi AI: never peeks at hidden pieces! */
 export function chooseJieqiAiMove(board: JieqiBoard, side: Side): JieqiMove | null {
   const moves = generateAllJieqiLegalMoves(board, side);
   if (moves.length === 0) return null;
@@ -336,48 +362,24 @@ export function chooseJieqiAiMove(board: JieqiBoard, side: Side): JieqiMove | nu
   let bestMove = moves[0];
   let bestScore = isMax ? -Infinity : Infinity;
 
-  // Order captures and flips first for fast alpha-beta
-  moves.sort((a, b) => {
-    const sa = (a.captured ? 500 : 0) + (a.wasFlip ? 80 : 0);
-    const sb = (b.captured ? 500 : 0) + (b.wasFlip ? 80 : 0);
-    return sb - sa;
-  });
-
-  const search = (b: JieqiBoard, depth: number, alpha: number, beta: number, turn: Side): number => {
-    if (depth === 0) return evaluateJieqiBoard(b);
-    const legal = generateAllJieqiLegalMoves(b, turn);
-    if (legal.length === 0) {
-      return turn === 'red' ? -90000 - depth : 90000 + depth;
-    }
-    if (turn === 'red') {
-      let best = -Infinity;
-      for (const m of legal) {
-        // Fair evaluation: keep newly flipped piece valued at expected value during lookahead
-        const nb = applyJieqiMove(b, m);
-        const val = search(nb, depth - 1, alpha, beta, 'black');
-        if (val > best) best = val;
-        if (best > alpha) alpha = best;
-        if (beta <= alpha) break;
-      }
-      return best;
-    } else {
-      let best = Infinity;
-      for (const m of legal) {
-        const nb = applyJieqiMove(b, m);
-        const val = search(nb, depth - 1, alpha, beta, 'red');
-        if (val < best) best = val;
-        if (best < beta) beta = best;
-        if (beta <= alpha) break;
-      }
-      return best;
-    }
-  };
-
   for (const m of moves) {
-    const next = applyJieqiMove(board, m);
-    // Add tiny jitter so openings feel lively and varied
-    const jitter = (Math.random() - 0.5) * 18;
-    const score = search(next, 1, -Infinity, Infinity, oppositeSide(side)) + jitter;
+    // Evaluate fairly without peeking at newly flipped piece's secret color/type
+    const sim = cloneJieqiBoard(board);
+    const moving = sim[m.from.r][m.from.c];
+    if (!moving) continue;
+    sim[m.from.r][m.from.c] = null;
+    sim[m.to.r][m.to.c] = { ...moving };
+
+    let score = evaluateJieqiBoard(sim);
+    // Bonus for capturing revealed enemy pieces or flipping unknown pieces
+    if (m.captured && m.captured.revealed) {
+      const capBonus = PIECE_VALUES[m.captured.actualType] * 0.9;
+      score += isMax ? capBonus : -capBonus;
+    } else if (m.wasFlip) {
+      score += isMax ? 45 : -45;
+    }
+    score += (Math.random() - 0.5) * 35;
+
     if (isMax ? score > bestScore : score < bestScore) {
       bestScore = score;
       bestMove = m;

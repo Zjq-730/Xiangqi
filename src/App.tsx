@@ -36,6 +36,7 @@ import {
   createInitialJieqiBoard,
   findJieqiGeneral,
   generateAllJieqiLegalMoves,
+  getControllerSide,
   getEffectiveType,
   getJieqiLegalMovesForSquare,
   isJieqiInCheck,
@@ -717,7 +718,7 @@ export function App() {
 
   const jieqiDisplayBoard: Board = useMemo(() => {
     return jieqiBoard.map((row) =>
-      row.map((p) => (p ? { side: p.side, type: getEffectiveType(p) } : null))
+      row.map((p) => (p ? { side: getControllerSide(p), type: getEffectiveType(p) } : null))
     );
   }, [jieqiBoard]);
 
@@ -743,13 +744,17 @@ export function App() {
         generateAllJieqiLegalMoves(nextB, nextTurn).length > 0;
 
       const sideName = curTurn === 'red' ? '红方' : '黑方';
+      const revealedColor = move.piece.side === 'red' ? '红方' : '黑方';
       const revealedLabel = PIECE_LABELS[move.piece.side][move.piece.actualType];
       const capLabel = move.captured
         ? PIECE_LABELS[move.captured.side][move.captured.actualType]
         : null;
+      const isUndercover = move.wasFlip && move.piece.side !== curTurn;
 
       let evt: string | null = null;
-      if (move.wasFlip && capLabel) {
+      if (isUndercover) {
+        evt = `${sideName}揭开暗子，竟翻出${revealedColor}「${revealedLabel}」（卧底归${revealedColor}）！`;
+      } else if (move.wasFlip && capLabel) {
         evt = `${sideName}翻出「${revealedLabel}」并吃掉「${capLabel}」！`;
       } else if (move.wasFlip) {
         evt = `${sideName}揭开暗子，露出一颗「${revealedLabel}」！`;
@@ -1903,7 +1908,7 @@ export function App() {
           return;
         }
       }
-      if (clickedPiece && clickedPiece.side === activeSide) {
+      if (clickedPiece && getControllerSide(clickedPiece) === activeSide) {
         soundEngine.playSelect();
         setSelectedPos({ r, c });
       } else {

@@ -178,8 +178,8 @@ export const JieqiPanel: React.FC<JieqiPanelProps> = ({
           <span>揭棋极简规则</span>
         </div>
         <ul className="jieqi-rules-list">
-          <li>除双方<strong>帥/將</strong>明放外，其余 30 颗子随机洗牌扣放。</li>
-          <li><strong>暗子</strong>按所在初始位置的走法移动，落子瞬间立刻翻开露真身！</li>
+          <li>除双方<strong>帥/將</strong>明放外，红黑其余 <strong>30 颗子全盘混洗扣放</strong>。</li>
+          <li><strong>暗子</strong>按所在初始位置的走法移动，落子瞬间翻开露真身（可能翻出对方卧底归对方！）。</li>
           <li>翻开后的<strong>仕/士、相/象</strong>可以出九宫、过楚河汉界参与进攻。</li>
         </ul>
       </div>
