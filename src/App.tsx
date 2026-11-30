@@ -1198,6 +1198,8 @@ export function App() {
     if (viewStep === 0) return null;
     return history[viewStep - 1]?.move ?? null;
   }, [
+    jieqiActive,
+    jieqiHistory,
     academyActive,
     teachingTab,
     lessonLastMove,
@@ -1294,6 +1296,10 @@ export function App() {
     }
     return getLegalMovesForSquare(board, selectedPos.r, selectedPos.c);
   }, [
+    jieqiActive,
+    jieqiBoard,
+    jieqiWinner,
+    jieqiAiThinking,
     academyActive,
     academyInteractiveSide,
     displayedBoard,
@@ -1345,6 +1351,10 @@ export function App() {
     }
     return null;
   }, [
+    jieqiActive,
+    jieqiInCheck,
+    jieqiBoard,
+    jieqiTurn,
     academyActive,
     teachingTab,
     puzzleBoard,
