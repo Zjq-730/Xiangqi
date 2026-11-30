@@ -189,7 +189,6 @@ export function App() {
   const [evalBarMode, setEvalBarMode] = useState<'auto' | 'always' | 'hidden'>('auto');
   const [showNewGameModal, setShowNewGameModal] = useState(false);
   const [pendingSide, setPendingSide] = useState<Side>('red');
-  const [dismissedGameOver, setDismissedGameOver] = useState(false);
   const [resignedSide, setResignedSide] = useState<Side | null>(null);
   const [showResignConfirm, setShowResignConfirm] = useState(false);
 
@@ -1214,7 +1213,6 @@ export function App() {
 
       if (recs.length === 0) {
         currentGameIdRef.current = `game_${Date.now()}`;
-        setDismissedGameOver(false);
         setResignedSide(null);
         setShowResignConfirm(false);
       }
@@ -1632,7 +1630,6 @@ export function App() {
     setHintLoading(false);
     setHintMove(null);
     setSelectedPos(null);
-    setDismissedGameOver(false);
     setResignedSide(null);
     setShowResignConfirm(false);
 
@@ -1683,7 +1680,6 @@ export function App() {
     setSelectedPos(null);
     setHintMove(null);
     setShowResignConfirm(false);
-    setDismissedGameOver(false);
     soundEngine.playGameOver(false);
     setResignedSide(resigningSide);
   }, [canResign, resigningSide]);
@@ -1747,7 +1743,6 @@ export function App() {
     setHintMove(null);
     setPlayerFeedback(null);
     setLastOpponentMove(null);
-    setDismissedGameOver(false);
     setResignedSide(null);
     setShowResignConfirm(false);
     setShowNewGameModal(false);
@@ -1772,7 +1767,6 @@ export function App() {
     setHintMove(null);
     setPlayerFeedback(null);
     setLastOpponentMove(null);
-    setDismissedGameOver(false);
     setResignedSide(null);
     setShowResignConfirm(false);
   };
@@ -1783,7 +1777,6 @@ export function App() {
     setAiThinking(false);
     setSelectedPos(null);
     setReviewPlaying(false);
-    setDismissedGameOver(true);
 
     const target =
       (targetGameId && reviewGamesList.find((g) => g.id === targetGameId)) ||
@@ -1949,14 +1942,6 @@ export function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [reviewMode, reviewStep, reviewSteps.length, handleUndo, history.length, viewStep]);
-
-  const showGameOverModal =
-    !academyActive &&
-    !reviewMode &&
-    !sandboxActive &&
-    gameStatus.state !== 'playing' &&
-    !dismissedGameOver &&
-    !isReplaying;
 
   const academyHighlightCoords =
     academyActive &&
@@ -2229,6 +2214,14 @@ export function App() {
             onToggleSandbox={handleToggleSandbox}
             onHint={handleHint}
             onResign={() => setShowResignConfirm(true)}
+            onEnterReview={() => enterReviewMode(currentGameIdRef.current)}
+            onPlayAgain={() => {
+              if (playMode === 'online' && onlineSession) {
+                sendOnlineReset(onlineSession.code, onlineSession.token).catch(() => {});
+              } else {
+                startNewGame(playerSide);
+              }
+            }}
             onNewGame={() => {
               if (playMode === 'online' && onlineSession) {
                 sendOnlineReset(onlineSession.code, onlineSession.token).catch(() => {});
@@ -2530,56 +2523,7 @@ export function App() {
         </div>
       )}
 
-      {/* Game Over Modal */}
-      {showGameOverModal && (
-        <div className="modal-backdrop" onClick={() => setDismissedGameOver(true)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title">
-              {gameStatus.state === 'resigned'
-                ? `${gameStatus.resignedSide === 'red' ? '红方' : '黑方'}认输`
-                : gameStatus.state === 'checkmate'
-                  ? playMode === 'pvp' || playMode === 'online'
-                    ? gameStatus.winner === 'red'
-                      ? '红方获胜'
-                      : '黑方获胜'
-                    : gameStatus.winner === playerSide
-                      ? '棋高一着'
-                      : '惜败一局'
-                  : '握手言和'}
-            </div>
-            <div className="modal-desc">
-              {gameStatus.state === 'resigned'
-                ? `${gameStatus.resignedSide === 'red' ? '红方' : '黑方'}中盘认输，判定${gameStatus.winner === 'red' ? '红方' : '黑方'}获胜，共弈 ${history.length} 步。本局已自动保存，可随时进入复盘模式分析。`
-                : gameStatus.state === 'checkmate'
-                  ? `${gameStatus.winner === 'red' ? '红方' : '黑方'}绝杀获胜，共弈 ${history.length} 步。你可以复盘推演或导出棋谱。`
-                  : `${gameStatus.reason}，共弈 ${history.length} 步。`}
-            </div>
-            <div className="modal-actions">
-              <button
-                type="button"
-                className="wood-btn"
-                onClick={() => enterReviewMode(currentGameIdRef.current)}
-              >
-                进入复盘模式
-              </button>
-              <button
-                type="button"
-                className="wood-btn primary"
-                onClick={() => {
-                  if (playMode === 'online' && onlineSession) {
-                    sendOnlineReset(onlineSession.code, onlineSession.token).catch(() => {});
-                    setDismissedGameOver(true);
-                  } else {
-                    startNewGame(playerSide);
-                  }
-                }}
-              >
-                再来一局
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Game Over is shown non-intrusively in SidePanel so the final board stays 100% unobstructed */}
     </div>
   );
 }

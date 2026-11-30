@@ -34,6 +34,8 @@ interface SidePanelProps {
   onHint: () => void;
   onNewGame: () => void;
   onResign: () => void;
+  onEnterReview: () => void;
+  onPlayAgain: () => void;
   onSelectStep: (step: number | null) => void;
   onCopyNotation: () => void;
   onDownloadNotation: () => void;
@@ -62,6 +64,8 @@ export const SidePanel: React.FC<SidePanelProps> = ({
   onHint,
   onNewGame,
   onResign,
+  onEnterReview,
+  onPlayAgain,
   onSelectStep,
   onCopyNotation,
   onDownloadNotation,
@@ -184,6 +188,28 @@ export const SidePanel: React.FC<SidePanelProps> = ({
           </span>
           <span>第 {Math.floor(history.length / 2) + 1} 回合</span>
         </div>
+
+        {gameStatus.state !== 'playing' && (
+          <div className="gameover-inline-banner">
+            <div className="gameover-inline-text">
+              {gameStatus.state === 'resigned'
+                ? `${gameStatus.resignedSide === 'red' ? '红方' : '黑方'}中盘认输，${
+                    gameStatus.winner === 'red' ? '红方' : '黑方'
+                  }获胜（共 ${history.length} 步，已自动存档）`
+                : gameStatus.state === 'checkmate'
+                  ? `${gameStatus.winner === 'red' ? '红方' : '黑方'}绝杀获胜（共 ${history.length} 步，已自动存档）`
+                  : `${gameStatus.reason}（共 ${history.length} 步，已自动存档）`}
+            </div>
+            <div className="gameover-inline-actions">
+              <button type="button" className="wood-btn" onClick={onEnterReview}>
+                进入复盘
+              </button>
+              <button type="button" className="wood-btn primary" onClick={onPlayAgain}>
+                再来一局
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="action-grid four-cols">
           <button
