@@ -20,6 +20,7 @@ interface BoardProps {
   targetSquares?: Pos[];
   dangerSquares?: Pos[];
   attackableSquares?: Pos[];
+  hiddenSquares?: Pos[];
   onSquareClick: (r: number, c: number) => void;
   onReturnToLive?: () => void;
   onResumeFromReplay?: () => void;
@@ -92,6 +93,7 @@ export const ChessBoard: React.FC<BoardProps> = ({
   targetSquares = [],
   dangerSquares = [],
   attackableSquares = [],
+  hiddenSquares = [],
   onSquareClick,
   onReturnToLive,
   onResumeFromReplay,
@@ -104,6 +106,7 @@ export const ChessBoard: React.FC<BoardProps> = ({
   const targetSet = new Set<string>(targetSquares.map((p) => `${p.r},${p.c}`));
   const dangerSet = new Set<string>(dangerSquares.map((p) => `${p.r},${p.c}`));
   const attackableSet = new Set<string>(attackableSquares.map((p) => `${p.r},${p.c}`));
+  const hiddenSet = new Set<string>(hiddenSquares.map((p) => `${p.r},${p.c}`));
 
   // Convert logical (r, c) to visual (vr, vc)
   const toVisual = (r: number, c: number) => ({
@@ -148,6 +151,7 @@ export const ChessBoard: React.FC<BoardProps> = ({
       const isTargetSquare = targetSet.has(`${r},${c}`);
       const isDangerPiece = !isCheckedKing && dangerSet.has(`${r},${c}`);
       const isAttackablePiece = !isCheckedKing && attackableSet.has(`${r},${c}`);
+      const isHiddenPiece = hiddenSet.has(`${r},${c}`);
       const isPlayable = Boolean(piece && interactiveSide && piece.side === interactiveSide && !isReplaying);
 
       cells.push(
@@ -166,6 +170,7 @@ export const ChessBoard: React.FC<BoardProps> = ({
               className={[
                 'piece',
                 piece.side,
+                isHiddenPiece ? 'hidden-piece' : '',
                 isPlayable ? 'playable' : '',
                 isSelected ? 'selected' : '',
                 isCheckedKing ? 'checked' : '',
@@ -175,7 +180,7 @@ export const ChessBoard: React.FC<BoardProps> = ({
                 .filter(Boolean)
                 .join(' ')}
             >
-              {PIECE_LABELS[piece.side][piece.type]}
+              {isHiddenPiece ? '暗' : PIECE_LABELS[piece.side][piece.type]}
             </div>
           )}
 

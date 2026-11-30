@@ -4616,3 +4616,216 @@ body::before {
     inset 0 2px 3px rgba(255, 255, 255, 0.85),
     inset 0 -2.5px 4px rgba(88, 106, 120, 0.34);
 }
+
+
+/* ============================================================
+ * Play Sub-Navigation (标准象棋 | 揭棋) & Jieqi Face-Down Pieces
+ * ============================================================ */
+
+.play-subnav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  padding: 4px;
+  border-radius: 11px;
+  background: rgba(18, 11, 7, 0.72);
+  border: 1px solid var(--panel-border);
+}
+
+.play-subnav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.play-subnav-btn:hover {
+  color: var(--text-main);
+  background: rgba(216, 169, 98, 0.08);
+}
+
+.play-subnav-btn.active {
+  background: linear-gradient(180deg, #6e4226 0%, #4d2c18 100%);
+  border-color: rgba(242, 203, 133, 0.35);
+  color: var(--gold-bright);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
+}
+
+/* Face-Down Jieqi Pieces (Dark Wood) */
+.piece.hidden-piece {
+  font-size: clamp(14px, 2.2vw, 21px);
+  letter-spacing: 0;
+}
+
+.piece.hidden-piece.red {
+  background: radial-gradient(circle at 32% 28%, #8f3028 0%, #691d18 58%, #47120f 100%);
+  color: rgba(255, 224, 185, 0.85);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  box-shadow:
+    0 5px 9px rgba(38, 20, 8, 0.5),
+    inset 0 2px 3px rgba(255, 198, 165, 0.25),
+    inset 0 -3px 5px rgba(24, 6, 4, 0.55);
+}
+
+.piece.hidden-piece.black {
+  background: radial-gradient(circle at 32% 28%, #3c4d49 0%, #24302d 58%, #141c1a 100%);
+  color: rgba(212, 228, 222, 0.8);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    0 5px 9px rgba(18, 24, 22, 0.52),
+    inset 0 2px 3px rgba(190, 220, 210, 0.2),
+    inset 0 -3px 5px rgba(4, 10, 8, 0.6);
+}
+
+.jieqi-event-pill {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(216, 169, 98, 0.14);
+  border: 1px solid rgba(242, 203, 133, 0.34);
+  color: #f7e4c0;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.jieqi-event-pill svg {
+  flex-shrink: 0;
+  color: var(--gold-bright);
+}
+
+.jieqi-captured-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.jieqi-cap-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.jieqi-cap-label {
+  font-size: 12px;
+  font-weight: 700;
+  padding-top: 4px;
+  flex-shrink: 0;
+}
+
+.jieqi-cap-label.red {
+  color: #f09c8e;
+}
+
+.jieqi-cap-label.black {
+  color: #cfd8d3;
+}
+
+.jieqi-cap-pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  flex: 1;
+}
+
+.jieqi-cap-empty {
+  font-size: 12px;
+  color: var(--text-muted);
+  opacity: 0.65;
+  padding-top: 4px;
+}
+
+.jieqi-rules-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.jieqi-rules-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.jieqi-rules-list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.jieqi-rules-list strong {
+  color: var(--text-main);
+}
+
+/* Light Stone Theme overrides for PlaySubNav & Jieqi */
+:root[data-theme="light"] .play-subnav {
+  background: rgba(210, 220, 228, 0.74);
+  border-color: rgba(62, 82, 98, 0.15);
+}
+
+:root[data-theme="light"] .play-subnav-btn {
+  color: #495a67;
+}
+
+:root[data-theme="light"] .play-subnav-btn:hover {
+  color: #1c2a33;
+  background: rgba(244, 247, 249, 0.55);
+}
+
+:root[data-theme="light"] .play-subnav-btn.active {
+  background: #f4f7f9;
+  color: #16594b;
+  border-color: rgba(22, 89, 75, 0.24);
+  box-shadow: 0 2px 7px rgba(32, 52, 68, 0.1);
+}
+
+:root[data-theme="light"] .piece.hidden-piece.red {
+  background: radial-gradient(circle at 32% 28%, #b3423b 0%, #8f2923 58%, #6e1b16 100%);
+  color: rgba(255, 242, 234, 0.92);
+  box-shadow:
+    0 4px 10px rgba(72, 24, 20, 0.26),
+    inset 0 2px 3px rgba(255, 220, 210, 0.3),
+    inset 0 -2.5px 4px rgba(48, 12, 10, 0.4);
+}
+
+:root[data-theme="light"] .piece.hidden-piece.black {
+  background: radial-gradient(circle at 32% 28%, #526673 0%, #384954 58%, #26343d 100%);
+  color: rgba(232, 242, 248, 0.9);
+  box-shadow:
+    0 4px 10px rgba(28, 44, 56, 0.28),
+    inset 0 2px 3px rgba(220, 236, 246, 0.28),
+    inset 0 -2.5px 4px rgba(16, 26, 32, 0.45);
+}
+
+:root[data-theme="light"] .jieqi-event-pill {
+  background: rgba(22, 89, 75, 0.1);
+  border-color: rgba(22, 89, 75, 0.28);
+  color: #145346;
+}
+
+:root[data-theme="light"] .jieqi-cap-label.red {
+  color: #b52020;
+}
+
+:root[data-theme="light"] .jieqi-cap-label.black {
+  color: #263640;
+}

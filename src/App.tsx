@@ -6,11 +6,26 @@ import { CapturedStrip } from './components/CapturedTray';
 import { CoachPanel } from './components/CoachPanel';
 import { EvalBar } from './components/EvalBar';
 import { GlossaryModal } from './components/GlossaryModal';
+import { JieqiPanel } from './components/JieqiPanel';
 import { OnlineRoomCard } from './components/OnlineRoomCard';
+import { type PlayVariant, PlaySubNav } from './components/PlaySubNav';
 import { ReviewPanel } from './components/ReviewPanel';
 import { SandboxCard } from './components/SandboxCard';
 import { SidePanel } from './components/SidePanel';
 import { type TeachingTab, TeachingSubNav } from './components/TeachingSubNav';
+import {
+  type JieqiBoard,
+  type JieqiMove,
+  type JieqiRecord,
+  applyJieqiMove,
+  chooseJieqiAiMove,
+  createInitialJieqiBoard,
+  findJieqiGeneral,
+  generateAllJieqiLegalMoves,
+  getEffectiveType,
+  getJieqiLegalMovesForSquare,
+  isJieqiInCheck,
+} from './engine/jieqi';
 import {
   type AcademyProgress,
   INTERACTIVE_MANUALS,
@@ -63,6 +78,8 @@ import {
   type GameStatus,
   type Move,
   type MoveRecord,
+  PIECE_LABELS,
+  type PieceType,
   type Pos,
   type Side,
   oppositeSide,
@@ -98,9 +115,19 @@ export function App() {
   const onlineAppliedVersionRef = useRef<number>(0);
   const onlineMoveLenRef = useRef<number>(0);
   const [difficulty, setDifficulty] = useState<Difficulty>('intermediate');
+  const [playVariant, setPlayVariant] = useState<PlayVariant>('standard');
   const [teachingMode, setTeachingMode] = useState(false);
   const [teachingTab, setTeachingTab] = useState<TeachingTab>('lessons');
   const [reviewMode, setReviewMode] = useState(false);
+
+  // Jieqi (揭棋) state
+  const [jieqiMode, setJieqiMode] = useState<'ai' | 'pvp'>('ai');
+  const [jieqiBoard, setJieqiBoard] = useState<JieqiBoard>(() => createInitialJieqiBoard());
+  const [jieqiTurn, setJieqiTurn] = useState<Side>('red');
+  const [jieqiHistory, setJieqiHistory] = useState<JieqiRecord[]>([]);
+  const [jieqiAiThinking, setJieqiAiThinking] = useState(false);
+  const [jieqiLastEvent, setJieqiLastEvent] = useState<string | null>(null);
+  const jieqiAiTimerRef = useRef<number | null>(null);
 
   // Academy (基础微课 / 杀法闯关 / 互动棋谱) state
   const [academyProgress, setAcademyProgress] = useState<AcademyProgress>(() => loadAcademyProgress());
@@ -416,6 +443,161 @@ export function App() {
   }, []);
 
   const academyActive = teachingMode && !reviewMode && teachingTab !== 'coach';
+  const jieqiActive = !teachingMode && !reviewMode && playVariant === 'jieqi';
+
+  const jieqiInCheck = useMemo(
+    () => (jieqiActive ? isJieqiInCheck(jieqiBoard, jieqiTurn) : false),
+    [jieqiActive, jieqiBoard, jieqiTurn]
+  );
+
+  const jieqiWinner: Side | null = useMemo(() => {
+    if (!jieqiActive) return null;
+    if (!findJieqiGeneral(jieqiBoard, 'red')) return 'black';
+    if (!findJieqiGeneral(jieqiBoard, 'black')) return 'red';
+    if (generateAllJieqiLegalMoves(jieqiBoard, jieqiTurn).length === 0) {
+      return oppositeSide(jieqiTurn);
+    }
+    return null;
+  }, [jieqiActive, jieqiBoard, jieqiTurn]);
+
+  const jieqiCaptured = useMemo(() => {
+    const red: PieceType[] = [];
+    const black: PieceType[] = [];
+    for (const rec of jieqiHistory) {
+      if (rec.move.captured) {
+        if (rec.move.captured.side === 'red') red.push(rec.move.captured.actualType);
+        else black.push(rec.move.captured.actualType);
+      }
+    }
+    return { red, black };
+  }, [jieqiHistory]);
+
+  const jieqiDisplayBoard: Board = useMemo(() => {
+    return jieqiBoard.map((row) =>
+      row.map((p) => (p ? { side: p.side, type: getEffectiveType(p) } : null))
+    );
+  }, [jieqiBoard]);
+
+  const jieqiHiddenSquares: Pos[] = useMemo(() => {
+    if (!jieqiActive) return [];
+    const res: Pos[] = [];
+    for (let r = 0; r < jieqiBoard.length; r++) {
+      for (let c = 0; c < jieqiBoard[r].length; c++) {
+        const p = jieqiBoard[r][c];
+        if (p && !p.revealed) res.push({ r, c });
+      }
+    }
+    return res;
+  }, [jieqiActive, jieqiBoard]);
+
+  const commitJieqiMove = useCallback(
+    (move: JieqiMove, curBoard: JieqiBoard, curTurn: Side, curHistory: JieqiRecord[]) => {
+      const nextB = applyJieqiMove(curBoard, move);
+      const nextTurn = oppositeSide(curTurn);
+      const nextInCheck = isJieqiInCheck(nextB, nextTurn);
+      const hasOppMoves =
+        Boolean(findJieqiGeneral(nextB, nextTurn)) &&
+        generateAllJieqiLegalMoves(nextB, nextTurn).length > 0;
+
+      const sideName = curTurn === 'red' ? '红方' : '黑方';
+      const revealedLabel = PIECE_LABELS[move.piece.side][move.piece.actualType];
+      const capLabel = move.captured
+        ? PIECE_LABELS[move.captured.side][move.captured.actualType]
+        : null;
+
+      let evt: string | null = null;
+      if (move.wasFlip && capLabel) {
+        evt = `${sideName}翻出「${revealedLabel}」并吃掉「${capLabel}」！`;
+      } else if (move.wasFlip) {
+        evt = `${sideName}揭开暗子，露出一颗「${revealedLabel}」！`;
+      } else if (capLabel) {
+        evt = `${sideName}「${revealedLabel}」吃掉对方「${capLabel}」`;
+      }
+
+      if (!hasOppMoves) {
+        soundEngine.playCapture();
+        soundEngine.playGameOver(curTurn === 'red' || jieqiMode === 'pvp');
+      } else if (nextInCheck) {
+        if (move.captured) soundEngine.playCapture();
+        else soundEngine.playMove();
+        soundEngine.playCheck();
+        triggerCheckToast();
+      } else if (move.captured) {
+        soundEngine.playCapture();
+      } else {
+        soundEngine.playMove();
+      }
+
+      const rec: JieqiRecord = {
+        move,
+        label: evt ?? `${sideName}走「${revealedLabel}」`,
+        boardAfter: nextB,
+        inCheck: nextInCheck,
+      };
+      setJieqiBoard(nextB);
+      setJieqiTurn(nextTurn);
+      setJieqiHistory([...curHistory, rec]);
+      setJieqiLastEvent(evt);
+      setSelectedPos(null);
+    },
+    [jieqiMode, triggerCheckToast]
+  );
+
+  // Jieqi AI auto-move with 1-second natural thinking time
+  useEffect(() => {
+    if (!jieqiActive || jieqiMode !== 'ai' || jieqiTurn !== 'black' || jieqiWinner) {
+      setJieqiAiThinking(false);
+      return;
+    }
+    setJieqiAiThinking(true);
+    if (jieqiAiTimerRef.current) window.clearTimeout(jieqiAiTimerRef.current);
+    jieqiAiTimerRef.current = window.setTimeout(() => {
+      jieqiAiTimerRef.current = null;
+      const aiMove = chooseJieqiAiMove(jieqiBoard, 'black');
+      setJieqiAiThinking(false);
+      if (aiMove) {
+        commitJieqiMove(aiMove, jieqiBoard, 'black', jieqiHistory);
+      }
+    }, 1000);
+    return () => {
+      if (jieqiAiTimerRef.current) {
+        window.clearTimeout(jieqiAiTimerRef.current);
+        jieqiAiTimerRef.current = null;
+      }
+    };
+  }, [jieqiActive, jieqiMode, jieqiTurn, jieqiWinner, jieqiBoard, jieqiHistory, commitJieqiMove]);
+
+  const handleJieqiNewGame = useCallback(() => {
+    if (jieqiAiTimerRef.current) {
+      window.clearTimeout(jieqiAiTimerRef.current);
+      jieqiAiTimerRef.current = null;
+    }
+    setJieqiAiThinking(false);
+    setJieqiBoard(createInitialJieqiBoard());
+    setJieqiTurn('red');
+    setJieqiHistory([]);
+    setJieqiLastEvent('已重新洗牌，红先黑后，点击暗子揭开真身！');
+    setSelectedPos(null);
+  }, []);
+
+  const handleJieqiUndo = useCallback(() => {
+    if (jieqiHistory.length === 0 || jieqiAiThinking) return;
+    let targetLen = jieqiHistory.length - 1;
+    if (jieqiMode === 'ai' && jieqiTurn === 'red' && jieqiHistory.length >= 2) {
+      targetLen = jieqiHistory.length - 2;
+    }
+    const nextHist = jieqiHistory.slice(0, targetLen);
+    if (targetLen === 0) {
+      // Reconstruct initial board from first move's pre-state isn't stored; reset cleanly if back to 0
+      handleJieqiNewGame();
+      return;
+    }
+    setJieqiHistory(nextHist);
+    setJieqiBoard(nextHist[targetLen - 1].boardAfter);
+    setJieqiTurn(targetLen % 2 === 0 ? 'red' : 'black');
+    setJieqiLastEvent(null);
+    setSelectedPos(null);
+  }, [jieqiHistory, jieqiAiThinking, jieqiMode, jieqiTurn, handleJieqiNewGame]);
 
   const currentLesson = useMemo(
     () => MICRO_LESSONS.find((l) => l.id === lessonId) ?? MICRO_LESSONS[0],
@@ -602,7 +784,7 @@ export function App() {
   // Trigger AI move when it's AI's turn and we're in live AI playing state
   useEffect(() => {
     const aiSide = oppositeSide(playerSide);
-    if (playMode !== 'ai' || reviewMode || academyActive || gameStatus.state !== 'playing') {
+    if (playMode !== 'ai' || reviewMode || academyActive || jieqiActive || gameStatus.state !== 'playing') {
       setAiThinking(false);
       return;
     }
@@ -670,7 +852,7 @@ export function App() {
       }
       controller.abort();
     };
-  }, [playMode, reviewMode, academyActive, pikafishReady, board, turn, playerSide, difficulty, gameStatus.state, history.length, viewStep]);
+  }, [playMode, reviewMode, academyActive, jieqiActive, pikafishReady, board, turn, playerSide, difficulty, gameStatus.state, history.length, viewStep]);
 
   // Teaching Mode: automatically compute and show hint on the board whenever it's a human's turn
   const activeHumanSide: Side | null =
@@ -944,6 +1126,7 @@ export function App() {
   ]);
 
   const displayedBoard = useMemo(() => {
+    if (jieqiActive) return jieqiDisplayBoard;
     if (academyActive) {
       if (teachingTab === 'lessons') return lessonBoard;
       if (teachingTab === 'puzzles') return puzzleBoard;
@@ -958,6 +1141,8 @@ export function App() {
     if (viewStep === 0) return createInitialBoard();
     return history[viewStep - 1]?.boardAfter ?? board;
   }, [
+    jieqiActive,
+    jieqiDisplayBoard,
     academyActive,
     teachingTab,
     lessonBoard,
@@ -985,6 +1170,16 @@ export function App() {
   const captured = useMemo(() => getCapturedPieces(displayedBoard), [displayedBoard]);
 
   const displayedLastMove = useMemo(() => {
+    if (jieqiActive) {
+      if (jieqiHistory.length === 0) return null;
+      const jm = jieqiHistory[jieqiHistory.length - 1].move;
+      return {
+        from: jm.from,
+        to: jm.to,
+        piece: { side: jm.piece.side, type: jm.piece.actualType },
+        captured: jm.captured ? { side: jm.captured.side, type: jm.captured.actualType } : null,
+      };
+    }
     if (academyActive) {
       if (teachingTab === 'lessons') return lessonLastMove;
       if (teachingTab === 'puzzles') return puzzleLastMove;
@@ -1021,6 +1216,7 @@ export function App() {
   // In Sandbox Mode: show engine's strongest counter-move arrow.
   // In Review Mode: show green arrow for engine's better move when it differs from played move.
   const displayedHintMove = useMemo(() => {
+    if (jieqiActive) return null;
     if (academyActive) {
       if (teachingTab === 'puzzles' && puzzleShowHint && !puzzleSolved) {
         const em = currentPuzzleStep.playerMoves[0];
@@ -1075,6 +1271,16 @@ export function App() {
   ]);
 
   const legalTargets = useMemo(() => {
+    if (jieqiActive) {
+      if (!selectedPos || jieqiWinner || jieqiAiThinking) return [];
+      const jMoves = getJieqiLegalMovesForSquare(jieqiBoard, selectedPos.r, selectedPos.c);
+      return jMoves.map((jm) => ({
+        from: jm.from,
+        to: jm.to,
+        piece: { side: jm.piece.side, type: getEffectiveType(jm.piece) },
+        captured: jm.captured ? { side: jm.captured.side, type: getEffectiveType(jm.captured) } : null,
+      }));
+    }
     if (academyActive) {
       if (!selectedPos || !academyInteractiveSide) return [];
       return getLegalMovesForSquare(displayedBoard, selectedPos.r, selectedPos.c);
@@ -1101,6 +1307,10 @@ export function App() {
   ]);
 
   const checkedKingPos = useMemo(() => {
+    if (jieqiActive) {
+      if (jieqiInCheck) return findJieqiGeneral(jieqiBoard, jieqiTurn);
+      return null;
+    }
     if (academyActive) {
       if (teachingTab === 'puzzles' && isInCheck(puzzleBoard, 'black')) {
         return findGeneral(puzzleBoard, 'black');
@@ -1420,6 +1630,35 @@ export function App() {
   }, [reviewMode, sandboxActive, sandboxMoves, activeHumanSide, sandboxBaseTurn, exitSandbox, playPlayerMove]);
 
   const handleSquareClick = (r: number, c: number) => {
+    // Jieqi (揭棋) interaction
+    if (jieqiActive) {
+      if (jieqiWinner || jieqiAiThinking) return;
+      const activeSide: Side | null =
+        jieqiMode === 'pvp' ? jieqiTurn : jieqiTurn === 'red' ? 'red' : null;
+      if (!activeSide) return;
+
+      const clickedPiece = jieqiBoard[r][c];
+      if (selectedPos) {
+        const jMoves = getJieqiLegalMovesForSquare(jieqiBoard, selectedPos.r, selectedPos.c);
+        const target = jMoves.find((m) => m.to.r === r && m.to.c === c);
+        if (target) {
+          commitJieqiMove(target, jieqiBoard, jieqiTurn, jieqiHistory);
+          return;
+        }
+        if (selectedPos.r === r && selectedPos.c === c) {
+          setSelectedPos(null);
+          return;
+        }
+      }
+      if (clickedPiece && clickedPiece.side === activeSide) {
+        soundEngine.playSelect();
+        setSelectedPos({ r, c });
+      } else {
+        setSelectedPos(null);
+      }
+      return;
+    }
+
     // Academy (基础微课 / 杀法闯关 / 互动棋谱自测) interaction
     if (academyActive) {
       if (!academyInteractiveSide) return;
@@ -1907,6 +2146,7 @@ export function App() {
 
   const showEvalBar =
     !academyActive &&
+    !jieqiActive &&
     (evalBarMode === 'always' || (evalBarMode === 'auto' && (teachingMode || reviewMode)));
 
   const topLostSide: Side = flipped ? 'red' : 'black';
@@ -2005,7 +2245,7 @@ export function App() {
   const threatRings = useMemo(() => {
     const enabled =
       threatRingMode === 'always' || (threatRingMode === 'teach' && (teachingMode || reviewMode));
-    if (!enabled || academyActive) {
+    if (!enabled || academyActive || jieqiActive) {
       return { danger: [] as Pos[], attackable: [] as Pos[] };
     }
     const perspective: Side = reviewMode
@@ -2152,49 +2392,60 @@ export function App() {
           )}
 
           <div className="board-column">
-            {!academyActive && <CapturedStrip side={topLostSide} pieces={topLostPieces} />}
+            {!academyActive && !jieqiActive && <CapturedStrip side={topLostSide} pieces={topLostPieces} />}
 
             <ChessBoard
               board={displayedBoard}
               flipped={academyActive ? false : flipped}
               selectedPos={
-                academyActive
+                jieqiActive
                   ? selectedPos
-                  : sandboxActive
+                  : academyActive
                     ? selectedPos
-                    : reviewMode || isReplaying
-                      ? null
-                      : selectedPos
+                    : sandboxActive
+                      ? selectedPos
+                      : reviewMode || isReplaying
+                        ? null
+                        : selectedPos
               }
               legalTargets={legalTargets}
               lastMove={displayedLastMove}
               hintMove={displayedHintMove}
               checkedKingPos={checkedKingPos}
               interactiveSide={
-                academyActive
-                  ? academyInteractiveSide
-                  : sandboxActive
-                    ? sandboxTurn
-                    : !reviewMode && !isReplaying && !aiThinking
-                      ? activeHumanSide
-                      : null
+                jieqiActive
+                  ? jieqiWinner || jieqiAiThinking
+                    ? null
+                    : jieqiMode === 'pvp'
+                      ? jieqiTurn
+                      : jieqiTurn === 'red'
+                        ? 'red'
+                        : null
+                  : academyActive
+                    ? academyInteractiveSide
+                    : sandboxActive
+                      ? sandboxTurn
+                      : !reviewMode && !isReplaying && !aiThinking
+                        ? activeHumanSide
+                        : null
               }
               showCheckToast={!academyActive && !reviewMode && !sandboxActive && showCheckToast}
-              isReplaying={!academyActive && isReplaying}
+              isReplaying={!academyActive && !jieqiActive && isReplaying}
               replayStepLabel={viewStep === 0 ? '开局局面' : `第 ${viewStep} 步`}
-              isSandbox={!academyActive && sandboxActive}
+              isSandbox={!academyActive && !jieqiActive && sandboxActive}
               sandboxMoveCount={sandboxMoves.length}
               highlightCoords={academyHighlightCoords}
               targetSquares={academyTargetSquares}
               dangerSquares={threatRings.danger}
               attackableSquares={threatRings.attackable}
+              hiddenSquares={jieqiHiddenSquares}
               onSquareClick={handleSquareClick}
               onReturnToLive={() => setViewStep(null)}
               onResumeFromReplay={handleResumeFromReplay}
               onExitSandbox={exitSandbox}
             />
 
-            {!academyActive && <CapturedStrip side={bottomLostSide} pieces={bottomLostPieces} />}
+            {!academyActive && !jieqiActive && <CapturedStrip side={bottomLostSide} pieces={bottomLostPieces} />}
           </div>
         </div>
 
@@ -2266,6 +2517,29 @@ export function App() {
             onToggleManualHint={() => setManualShowHint((v) => !v)}
             onResetManual={() => handleSelectManual(manualId)}
           />
+        ) : jieqiActive ? (
+          <JieqiPanel
+            activeVariant={playVariant}
+            onSelectVariant={(v) => {
+              setSelectedPos(null);
+              setPlayVariant(v);
+            }}
+            jieqiMode={jieqiMode}
+            onChangeJieqiMode={(m) => {
+              setJieqiMode(m);
+              setSelectedPos(null);
+            }}
+            turn={jieqiTurn}
+            aiThinking={jieqiAiThinking}
+            winner={jieqiWinner}
+            inCheck={jieqiInCheck}
+            history={jieqiHistory}
+            lastEventText={jieqiLastEvent}
+            redCaptured={jieqiCaptured.red}
+            blackCaptured={jieqiCaptured.black}
+            onUndo={handleJieqiUndo}
+            onNewGame={handleJieqiNewGame}
+          />
         ) : (
           <SidePanel
             topSlot={
@@ -2277,7 +2551,16 @@ export function App() {
                   puzzleProgressText={`${academyProgress.completedPuzzles.length}/${TACTIC_PUZZLES.length}`}
                   manualProgressText={`${academyProgress.completedManuals.length}/${INTERACTIVE_MANUALS.length}`}
                 />
-              ) : undefined
+              ) : (
+                <PlaySubNav
+                  activeVariant={playVariant}
+                  onSelectVariant={(v) => {
+                    exitSandbox();
+                    setSelectedPos(null);
+                    setPlayVariant(v);
+                  }}
+                />
+              )
             }
             playMode={playMode}
             difficultyLabel={DIFFICULTY_LABELS[difficulty]}
