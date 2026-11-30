@@ -38,9 +38,10 @@ import {
   saveGameToArchive,
 } from './engine/gameArchive';
 import {
+  type EngineTier,
   type PikafishAnalysis,
   analyzeWithPikafish,
-  checkPikafishStatus,
+  detectStrongEngineTier,
   difficultyToPikafishOpts,
   pikafishToReviewResult,
 } from './engine/pikafishClient';
@@ -170,7 +171,8 @@ export function App() {
   const [hintPvLine, setHintPvLine] = useState<{ side: Side; notation: string }[]>([]);
   const [hintDepth, setHintDepth] = useState<number>(0);
   const [hintLoading, setHintLoading] = useState(false);
-  const [pikafishReady, setPikafishReady] = useState(false);
+  const [engineTier, setEngineTier] = useState<EngineTier>('builtin');
+  const pikafishReady = engineTier !== 'builtin';
   const [nnueEval, setNnueEval] = useState<number | null>(null);
 
   // Sandbox ("试走摆变化") state — works in both Teaching Mode & Review Mode
@@ -250,11 +252,11 @@ export function App() {
     }
   }, [soundPack]);
 
-  // Detect native Pikafish NNUE engine availability on startup
+  // Detect strongest available engine on startup (Native Pikafish -> Browser WASM -> Built-in JS)
   useEffect(() => {
     let mounted = true;
-    checkPikafishStatus().then((ok) => {
-      if (mounted) setPikafishReady(ok);
+    detectStrongEngineTier().then((tier) => {
+      if (mounted) setEngineTier(tier);
     });
     return () => {
       mounted = false;
@@ -2549,9 +2551,11 @@ export function App() {
               <div className="settings-engine-info">
                 <span className={`ds-dot ${pikafishReady ? 'on' : ''}`} />
                 <span>
-                  {pikafishReady
+                  {engineTier === 'native'
                     ? '引擎：Pikafish NNUE（原生满血已连接）'
-                    : '引擎：内置轻量象棋引擎'}
+                    : engineTier === 'wasm'
+                      ? '引擎：Fairy-Stockfish WASM（在线大师级引擎）'
+                      : '引擎：内置轻量象棋引擎'}
                 </span>
               </div>
             </div>

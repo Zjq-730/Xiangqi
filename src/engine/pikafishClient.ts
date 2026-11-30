@@ -1,7 +1,17 @@
 import type { ReviewLineResult } from './ai';
 import { moveToChineseNotation } from './notation';
 import { type Board, type Difficulty, type Move, type Side, oppositeSide } from './types';
+import { analyzeWithWasmEngine, checkWasmEngineStatus } from './wasmEngine';
 import { applyMove, boardToFen, cloneBoard, inBounds } from './xiangqi';
+
+export type EngineTier = 'native' | 'wasm' | 'builtin';
+
+export interface PikafishOptions {
+  movetime?: number;
+  depth?: number;
+  skillLevel?: number;
+  maxPvPlies?: number;
+}
 
 export interface PikafishAnalysis {
   bestMove: Move | null;
@@ -12,6 +22,8 @@ export interface PikafishAnalysis {
   depth: number;
   engine: 'pikafish';
 }
+
+let activeTier: EngineTier = 'builtin';
 
 interface RawPikafishResponse {
   bestmove: string | null;
@@ -46,28 +58,46 @@ export function uciToMove(board: Board, uci: string): Move | null {
   };
 }
 
-export async function checkPikafishStatus(): Promise<boolean> {
+export async function detectStrongEngineTier(): Promise<EngineTier> {
+  // 1. Prefer native Pikafish NNUE when running locally
   try {
     const res = await fetch('/api/pikafish/status');
-    if (!res.ok) return false;
-    const data = (await res.json()) as { available?: boolean };
-    return Boolean(data.available);
+    if (res.ok) {
+      const data = (await res.json()) as { available?: boolean };
+      if (data.available) {
+        activeTier = 'native';
+        return 'native';
+      }
+    }
   } catch {
-    return false;
+    // static host (e.g. GitHub Pages)
   }
+
+  // 2. Fall back to browser-side Fairy-Stockfish WASM (1.6MB master-strength engine)
+  const wasmOk = await checkWasmEngineStatus();
+  if (wasmOk) {
+    activeTier = 'wasm';
+    return 'wasm';
+  }
+
+  activeTier = 'builtin';
+  return 'builtin';
+}
+
+export async function checkPikafishStatus(): Promise<boolean> {
+  const tier = await detectStrongEngineTier();
+  return tier !== 'builtin';
 }
 
 export async function analyzeWithPikafish(
   board: Board,
   side: Side,
-  options: {
-    movetime?: number;
-    depth?: number;
-    skillLevel?: number;
-    maxPvPlies?: number;
-  } = {},
+  options: PikafishOptions = {},
   signal?: AbortSignal
 ): Promise<PikafishAnalysis | null> {
+  if (activeTier === 'wasm') {
+    return analyzeWithWasmEngine(board, side, options, signal);
+  }
   const fen = boardToFen(board, side);
 
   try {
